@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Biên nhận bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4 warranty-shell">
+    <div class="no-print d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/tickets/{id}(id=${screen.ticket.id})}">← Quay lại phiếu</a>
+        <button class="btn btn-primary" type="button" data-warranty-print>In biên nhận (A5)</button>
+    </div>
+
+    <article class="erp-a5-paper invoice-paper warranty-receipt">
+        <header class="text-center border-bottom pb-3 mb-3">
+            <div class="fw-bold text-uppercase small text-secondary">THẾ GIỚI ĐIỆN MÁY — BẢO HÀNH</div>
+            <h1 class="h4 fw-bold text-uppercase mt-1 mb-0">BIÊN NHẬN BẢO HÀNH</h1>
+        </header>
+
+        <dl class="row mb-3 gy-2">
+            <dt class="col-4 text-secondary">Mã phiếu</dt>
+            <dd class="col-8 fw-bold" th:text="${screen.ticket.code}"></dd>
+
+            <dt class="col-4 text-secondary">Chi nhánh tiếp nhận</dt>
+            <dd class="col-8" th:text="${screen.branchName}"></dd>
+
+            <dt class="col-4 text-secondary">Ngày nhận</dt>
+            <dd class="col-8" th:text="${#temporals.format(screen.ticket.receivedAt,'dd/MM/yyyy HH:mm')}"></dd>
+
+            <dt class="col-4 text-secondary">Sản phẩm</dt>
+            <dd class="col-8 fw-semibold" th:text="${screen.productName}"></dd>
+
+            <dt class="col-4 text-secondary">Serial / IMEI</dt>
+            <dd class="col-8"><span class="erp-m-code" th:text="${screen.ticket.serialNo}"></span></dd>
+
+            <dt class="col-4 text-secondary">Mô tả lỗi</dt>
+            <dd class="col-8 preserve-lines" th:text="${screen.ticket.issueDescription}"></dd>
+        </dl>
+
+        <p class="small text-secondary border-top pt-2 mb-4">
+            Vui lòng giữ biên nhận và cung cấp mã phiếu cùng Serial khi tra cứu tiến độ.
+        </p>
+
+        <div class="row text-center erp-a5-signatures warranty-signatures">
+            <div class="col-6">
+                <div class="fw-semibold">Người tiếp nhận</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div class="col-6">
+                <div class="fw-semibold">Khách hàng</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+            </div>
+        </div>
+    </article>
+</main>
+<script th:src="@{/js/warranty.js}" defer></script>
+</body>
+</html>

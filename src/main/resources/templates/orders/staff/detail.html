@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Xử lý đơn online')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <th:block th:with="o=${screen.order},s=${screen.order.status.name()}">
+        <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+            <a th:href="@{/staff}">Quản lý cửa hàng</a>
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <a th:href="@{/staff/orders}">Đơn hàng Online</a>
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <span class="erp-m-breadcrumb-current" th:text="${o.code}"></span>
+        </nav>
+
+        <!-- Header (Stitch 9eb431a47b724d75a1c22e62cf8f9367) -->
+        <header class="erp-m-header">
+            <div>
+                <div class="erp-m-title-row">
+                    <h1 class="erp-m-title" th:text="${'Đơn ' + o.code}"></h1>
+                    <span th:replace="~{fragments/order-status :: status(${o.status})}"></span>
+                    <span class="erp-m-pill" th:text="${'Chi nhánh: ' + o.branchName}"></span>
+                </div>
+                <p class="erp-m-subtitle" th:if="${o.expiresAt}">
+                    <span class="material-symbols-outlined text-warning me-1" style="font-size:16px;vertical-align:-3px">timer</span>
+                    <span th:text="${'Hạn giữ: ' + #temporals.format(o.expiresAt,'dd/MM/yyyy HH:mm:ss')}"></span>
+                </p>
+            </div>
+            <div class="erp-m-actions">
+                <a th:if="${screen.invoiceId!=null}" class="btn btn-success fw-bold" th:href="@{/pos/invoices/{id}(id=${screen.invoiceId})}">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">print</span>
+                    <span>Xem / In hóa đơn</span>
+                </a>
+                <a th:href="@{/staff/orders}" class="erp-m-btn-outline">
+                    <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                    <span>Danh sách đơn online</span>
+                </a>
+            </div>
+        </header>
+
+        <div class="row g-4">
+            <!-- Left 8 Columns: Customer/Delivery, Items, Serials & Timeline -->
+            <div class="col-lg-8">
+                <!-- Customer & Delivery Info -->
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">local_shipping</span>
+                            </span>
+                            <h2 class="erp-m-card-title">Thông tin người nhận &amp; Giao nhận</h2>
+                        </div>
+                    </div>
+
+                    <dl class="erp-m-detail-grid mb-0">
+                        <div class="erp-m-detail-item">
+                            <dt>Người nhận</dt>
+                            <dd th:text="${o.receiverName + ' · ' + o.receiverPhone}"></dd>
+                        </div>
+                        <div class="erp-m-detail-item">
+                            <dt>Hình thức nhận hàng</dt>
+                            <dd th:text="${o.deliveryType.name()=='PICKUP'?'Nhận tại cửa hàng':'Giao tận nơi'}"></dd>
+                        </div>
+                        <div class="erp-m-detail-item" th:if="${o.deliveryAddress}">
+                            <dt>Địa chỉ giao hàng</dt>
+                            <dd th:text="${o.deliveryAddress}"></dd>
+                        </div>
+                        <div class="erp-m-detail-item">
+                            <dt>Phương thức &amp; Thanh toán</dt>
+                            <dd th:text="${o.paymentMethod.name()=='ONLINE'?(o.paymentStatus=='PAID'?'ONLINE — đã thu':(o.paymentStatus=='REFUNDED'?'ONLINE — đã hoàn':'ONLINE — chưa thu')):'COD — thu tiền khi giao hàng'}"></dd>
+                        </div>
+                        <div class="erp-m-detail-item" th:if="${o.shippingCarrier}">
+                            <dt>Đơn vị vận chuyển</dt>
+                            <dd class="fw-semibold text-primary" th:text="${o.shippingCarrier}"></dd>
+                        </div>
+                        <div class="erp-m-detail-item" th:if="${o.trackingCode}">
+                            <dt>Mã vận đơn</dt>
+                            <dd>
+                                <span class="font-monospace fw-bold" th:text="${o.trackingCode}"></span>
+                                <span class="text-secondary small ms-2" th:if="${o.shippedAt}"
+                                      th:text="${'(' + #temporals.format(o.shippedAt,'dd/MM/yyyy HH:mm') + ')'}"></span>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div th:if="${o.note}" class="p-3 rounded-3 mt-3 small" style="background: var(--color-surface-low);">
+                        <strong>Ghi chú khách hàng:</strong> <span th:text="${o.note}"></span>
+                    </div>
+                </section>
+
+                <!-- Order Items Table -->
+                <section class="erp-m-table-card">
+                    <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">devices</span>
+                            <strong class="small text-uppercase">Danh sách sản phẩm đặt hàng</strong>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-secondary" th:if="${o.discountAmount != null and o.discountAmount.signum() > 0}"
+                                 th:text="${'Tiền hàng: ' + #numbers.formatDecimal(o.subtotal,1,'POINT',0,'COMMA') + ' đ · Giảm' + (o.voucherCode != null ? ' (' + o.voucherCode + ')' : '') + ': -' + #numbers.formatDecimal(o.discountAmount,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                            <strong class="text-danger fs-5" th:text="${'Tổng thực trả: ' + #numbers.formatDecimal(o.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></strong>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table erp-m-table">
+                            <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">Số lượng</th>
+                                <th class="text-end">Giá lúc đặt</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="line : ${o.items}">
+                                <td class="fw-semibold" th:text="${line.name}"></td>
+                                <td class="text-center fw-semibold" th:text="${line.quantity}"></td>
+                                <td class="text-end text-secondary text-nowrap" th:text="${#numbers.formatDecimal(line.unitPrice,1,'POINT',0,'COMMA')+' đ'}"></td>
+                                <td class="text-end fw-bold text-nowrap" th:text="${#numbers.formatDecimal(line.lineTotal,1,'POINT',0,'COMMA')+' đ'}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Assigned / Reserved Serials -->
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">qr_code_2</span>
+                            </span>
+                            <h2 class="erp-m-card-title">Serial theo từng sản phẩm</h2>
+                        </div>
+                    </div>
+                    <ul class="list-unstyled mb-0" th:if="${not #lists.isEmpty(screen.serials)}">
+                        <li th:each="line : ${screen.serials}" class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-2 mb-2" style="background: var(--color-surface-low);">
+                            <span class="small fw-semibold">
+                                <span th:text="${line.productName}"></span> —
+                                <span class="font-monospace text-primary" th:text="${line.serialNo}"></span>
+                            </span>
+                            <span th:replace="~{fragments/status :: serial(${line.status})}"></span>
+                        </li>
+                    </ul>
+                    <p th:if="${#lists.isEmpty(screen.serials)}" class="small text-secondary mb-0">Đơn hàng không có sản phẩm quản lý theo Serial.</p>
+                </section>
+
+                <!-- Status Timeline -->
+                <section class="erp-m-card mb-0">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">history</span>
+                            </span>
+                            <h2 class="erp-m-card-title">Dòng thời gian</h2>
+                        </div>
+                    </div>
+                    <ul class="ord-history-list mb-0">
+                        <li class="ord-history-item" th:each="event : ${o.history}">
+                            <span class="ord-history-dot"></span>
+                            <div class="small">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span th:replace="~{fragments/order-status :: status(${event.toStatus})}"></span>
+                                    <time class="text-secondary" th:text="${#temporals.format(event.changedAt,'dd/MM/yyyy HH:mm:ss')}"></time>
+                                </div>
+                                <div>
+                                    <strong th:text="${event.actor}"></strong>
+                                    <span th:if="${event.note}" class="text-secondary" th:text="${' — ' + event.note}"></span>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- Right 4 Columns: Allowed State Transitions -->
+            <aside class="col-lg-4">
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">task_alt</span>
+                            </span>
+                            <div>
+                                <h2 class="erp-m-card-title">Tác vụ xử lý đơn</h2>
+                                <p class="erp-m-card-sub">Chỉ hiển thị bước chuyển trạng thái hợp lệ.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-3">
+                        <!-- PLACED -> CONFIRMED -->
+                        <form class="p-3 rounded-3 border" style="background: var(--color-surface-low);"
+                              th:if="${s=='PLACED'}" th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
+                            <input type="hidden" name="version" th:value="${screen.version}">
+                            <input type="hidden" name="target" value="CONFIRMED">
+                            <label for="confirmNote" class="erp-m-label">Ghi chú xác nhận (tùy chọn)</label>
+                            <input id="confirmNote" name="reason" type="text" maxlength="180" class="form-control erp-m-input bg-white mb-3"
+                                   placeholder="VD: Đã gọi xác nhận địa chỉ giao với khách">
+                            <button type="submit" class="erp-m-btn-primary w-100 justify-content-center py-2">
+                                <span class="material-symbols-outlined" style="font-size:18px">check_circle</span>
+                                <span>Xác nhận đơn hàng</span>
+                            </button>
+                        </form>
+
+                        <!-- CONFIRMED -> SHIPPING -->
+                        <form class="p-3 rounded-3 border" style="background: var(--color-surface-low);"
+                              th:if="${s=='CONFIRMED'}" th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
+                            <input type="hidden" name="version" th:value="${screen.version}">
+                            <input type="hidden" name="target" value="SHIPPING">
+                            <label for="shippingCarrier" class="erp-m-label">Đơn vị vận chuyển <span class="text-danger">*</span></label>
+                            <select id="shippingCarrier" name="shippingCarrier" class="form-select erp-m-select bg-white mb-2" required>
+                                <option value="">-- Chọn đơn vị vận chuyển --</option>
+                                <option value="Giao lắp Thế Giới Điện Máy">Giao lắp Thế Giới Điện Máy</option>
+                                <option value="Giao Hàng Nhanh (GHN)">Giao Hàng Nhanh (GHN)</option>
+                                <option value="Giao Hàng Tiết Kiệm (GHTK)">Giao Hàng Tiết Kiệm (GHTK)</option>
+                                <option value="Viettel Post">Viettel Post</option>
+                                <option value="J&amp;T Express">J&amp;T Express</option>
+                            </select>
+                            <label for="trackingCode" class="erp-m-label">Mã vận đơn <span class="text-danger">*</span></label>
+                            <div class="input-group mb-2">
+                                <input id="trackingCode" name="trackingCode" type="text" maxlength="60"
+                                       class="form-control erp-m-input bg-white font-monospace" required
+                                       placeholder="VD: GHN2027010188">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="genTrackingBtn">Tạo mã</button>
+                            </div>
+                            <label for="shipNote" class="erp-m-label">Ghi chú bàn giao (tùy chọn)</label>
+                            <input id="shipNote" name="reason" type="text" maxlength="150" class="form-control erp-m-input bg-white mb-3"
+                                   placeholder="VD: Đã đóng gói nguyên seal kèm phiếu giao hàng">
+                            <button type="submit" class="erp-m-btn-primary w-100 justify-content-center py-2">
+                                <span class="material-symbols-outlined" style="font-size:18px">local_shipping</span>
+                                <span>Xuất kho &amp; Bàn giao vận chuyển</span>
+                            </button>
+                        </form>
+
+                        <!-- SHIPPING / READY_FOR_PICKUP -> COMPLETED -->
+                        <form class="p-3 rounded-3 border" style="background: var(--color-surface-low);"
+                              th:if="${s=='SHIPPING'||s=='READY_FOR_PICKUP'}"
+                              th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
+                            <input type="hidden" name="version" th:value="${screen.version}">
+                            <input type="hidden" name="target" value="COMPLETED">
+                            <th:block th:if="${o.paymentMethod.name()!='ONLINE'}">
+                                <label for="collectedMethod" class="erp-m-label">Phương thức thực thu COD <span class="text-danger">*</span></label>
+                                <select id="collectedMethod" name="collectedMethod" class="form-select erp-m-select bg-white mb-2">
+                                    <option value="CASH" selected>Tiền mặt</option>
+                                    <option value="TRANSFER">Chuyển khoản ngân hàng</option>
+                                    <option value="CARD">Quẹt thẻ</option>
+                                </select>
+                                <div id="staffOrderCashGroup">
+                                    <label for="cashReceived" class="erp-m-label">Số tiền mặt khách đưa (đ) <span class="text-danger">*</span></label>
+                                    <input id="cashReceived" name="cashReceived" type="number" min="0" step="1" class="form-control erp-m-input bg-white mb-2" required th:attr="data-total=${o.totalAmount}" data-order-cash>
+                                    <p class="small mb-3">Tiền thối: <b class="text-primary" data-order-change>0 đ</b></p>
+                                </div>
+                                <div id="staffOrderRefGroup" class="d-none mb-3">
+                                    <label for="paymentReference" class="erp-m-label">Mã tham chiếu / Số giao dịch (tùy chọn)</label>
+                                    <input id="paymentReference" name="paymentReference" type="text" maxlength="100" class="form-control erp-m-input bg-white" placeholder="VD: FT261222... hoặc mã bill">
+                                </div>
+                            </th:block>
+                            <p th:if="${o.paymentMethod.name()=='ONLINE'}" class="small text-success fw-semibold mb-3">
+                                Đơn đã thanh toán online. Khách hàng có thể tự bấm "Đã nhận được hàng" ở trang đơn của khách, hoặc Quản trị viên xác nhận giao thành công tại đây.
+                            </p>
+                            <button type="submit" class="btn btn-success w-100 fw-bold"
+                                    th:text="${o.paymentMethod.name()=='ONLINE' ? 'Xác nhận giao thành công &amp; xuất hóa đơn' : 'Xác nhận đã giao &amp; thu tiền COD'}"></button>
+                        </form>
+
+                        <!-- Cancel Form (PLACED / CONFIRMED / SHIPPING / READY_FOR_PICKUP) -->
+                        <form class="p-3 rounded-3 border border-danger-subtle"
+                              th:if="${canCancel}"
+                              th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
+                            <input type="hidden" name="version" th:value="${screen.version}">
+                            <input type="hidden" name="target" value="CANCELLED">
+                            <label for="reason" class="erp-m-label text-danger">Lý do hủy <span class="text-danger">*</span></label>
+                            <textarea id="reason" name="reason" class="form-control erp-m-input mb-2" required maxlength="255" rows="2" placeholder="Nhập lý do hủy đơn..."></textarea>
+                            <button type="submit" class="btn btn-outline-danger w-100 fw-semibold">Hủy đơn và nhả hàng</button>
+                        </form>
+
+                        <p th:if="${s=='COMPLETED'||s=='CANCELLED'||s=='EXPIRED'||s=='PENDING_PAYMENT'}" class="small text-secondary mb-0">
+                            Đơn hàng hiện ở trạng thái cuối hoặc chờ khách thanh toán; không có tác vụ chuyển trạng thái trực tiếp.
+                        </p>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </th:block>
+</main>
+<script th:src="@{/js/orders.js}" defer></script>
+<script>
+    (function () {
+        var genBtn = document.getElementById('genTrackingBtn');
+        var carrierEl = document.getElementById('shippingCarrier');
+        var trackEl = document.getElementById('trackingCode');
+        if (genBtn && trackEl) {
+            genBtn.addEventListener('click', function () {
+                var c = (carrierEl && carrierEl.value) || '';
+                var prefix = c.indexOf('GHN') >= 0 ? 'GHN' : c.indexOf('GHTK') >= 0 ? 'GHTK' : c.indexOf('Viettel') >= 0 ? 'VTP' : c.indexOf('J&T') >= 0 ? 'JT' : 'NN';
+                var rand = Math.floor(10000000 + Math.random() * 90000000);
+                trackEl.value = prefix + rand;
+                trackEl.focus();
+            });
+        }
+        var methodEl = document.getElementById('collectedMethod');
+        var cashGroup = document.getElementById('staffOrderCashGroup');
+        var cashInput = document.getElementById('cashReceived');
+        var refGroup = document.getElementById('staffOrderRefGroup');
+        if (!methodEl || !cashGroup || !cashInput || !refGroup) return;
+        function syncMethod() {
+            var isCash = methodEl.value === 'CASH';
+            cashGroup.classList.toggle('d-none', !isCash);
+            refGroup.classList.toggle('d-none', isCash);
+            cashInput.required = isCash;
+            if (!isCash) cashInput.value = '';
+        }
+        methodEl.addEventListener('change', syncMethod);
+        syncMethod();
+    })();
+</script>
+</body>
+</html>

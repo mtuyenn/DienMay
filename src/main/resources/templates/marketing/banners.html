@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Banner trang chủ')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Banner động trang chủ</span>
+    </nav>
+
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Quản lý Bìa động Trang chủ</h1>
+                <span class="erp-m-pill" th:text="${#lists.size(banners) + ' slide'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Tải ảnh và chọn thời gian hiển thị banner trên trang chủ.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/}" target="_blank" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">open_in_new</span>
+                <span>Xem trang chủ</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Upload New Banner -->
+    <section class="erp-m-card">
+        <div class="erp-m-card-head mb-3">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-card-icon"><span class="material-symbols-outlined" style="font-size:20px">add_photo_alternate</span></span>
+                <h2 class="erp-m-card-title">Thêm bìa động mới</h2>
+            </div>
+        </div>
+        <form method="post" th:action="@{/marketing/banners}" th:object="${bannerForm}" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-4">
+                <label for="badgeText" class="erp-m-label">Nhãn nổi bật (Kicker) *</label>
+                <input id="badgeText" th:field="*{badgeText}" class="form-control erp-m-input" placeholder="VD: SIÊU SALE NOEL · GIẢM TỚI 50%" required maxlength="80">
+            </div>
+            <div class="col-md-5">
+                <label for="title" class="erp-m-label">Tiêu đề lớn *</label>
+                <input id="title" th:field="*{title}" class="form-control erp-m-input" placeholder="VD: ĐẠI TIỆC ĐIỆN MÁY MÙA LỄ HỘI" required maxlength="140">
+            </div>
+            <div class="col-md-3">
+                <label for="sortOrder" class="erp-m-label">Thứ tự hiển thị</label>
+                <input id="sortOrder" th:field="*{sortOrder}" type="number" min="1" max="999" class="form-control erp-m-input">
+            </div>
+            <div class="col-md-5">
+                <label for="subtitle" class="erp-m-label">Mô tả ngắn</label>
+                <input id="subtitle" th:field="*{subtitle}" class="form-control erp-m-input" maxlength="240" placeholder="VD: Giao lắp nhanh 2H · Trả góp 0% · Bảo hành Serial">
+            </div>
+            <div class="col-md-2">
+                <label for="ctaLabel" class="erp-m-label">Chữ trên nút</label>
+                <input id="ctaLabel" th:field="*{ctaLabel}" class="form-control erp-m-input" maxlength="50">
+            </div>
+            <div class="col-md-2">
+                <label for="ctaUrl" class="erp-m-label">Link khi bấm</label>
+                <input id="ctaUrl" th:field="*{ctaUrl}" class="form-control erp-m-input font-monospace" maxlength="255" placeholder="#khuyen-mai-online">
+            </div>
+            <div class="col-md-3">
+                <label for="imageFile" class="erp-m-label">Ảnh nền (1600×560, tối đa 5MB) *</label>
+                <input id="imageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">Tải lên bìa động</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Banner Preview Grid -->
+    <section class="row g-3">
+        <div class="col-lg-6" th:each="b : ${banners}">
+            <div class="erp-m-card h-100 d-flex flex-column justify-content-between gap-3">
+                <div>
+                    <div class="position-relative rounded-4 overflow-hidden mb-3" style="height:190px;background:#071a42;">
+                        <img th:src="${b.imageUrl}" th:alt="${b.title}" class="w-100 h-100" style="object-fit:cover;">
+                        <div class="position-absolute inset-0 top-0 start-0 w-100 h-100 p-3 d-flex flex-column justify-content-center"
+                             style="background:linear-gradient(90deg,rgba(7,16,42,.88) 0%,rgba(7,16,42,.45) 58%,rgba(7,16,42,.08) 100%);">
+                            <span class="badge text-bg-warning text-dark align-self-start mb-1" th:text="${b.badgeText}"></span>
+                            <h3 class="h5 text-white fw-bold mb-1" style="max-width:75%" th:text="${b.title}"></h3>
+                            <p class="small text-white-50 mb-0" style="max-width:70%" th:if="${b.subtitle}" th:text="${b.subtitle}"></p>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span>Thứ tự: <strong th:text="${'#' + b.sortOrder}"></strong> · Link: <code th:text="${b.ctaUrl}"></code></span>
+                        <span class="badge" th:classappend="${b.active ? 'text-bg-success' : 'text-bg-secondary'}"
+                              th:text="${b.active ? 'Đang hiển thị' : 'Đang ẩn'}"></span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                    <form method="post" th:action="@{/marketing/banners/{id}/toggle(id=${b.id})}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary"
+                                th:text="${b.active ? 'Tạm ẩn' : 'Bật hiển thị'}"></button>
+                    </form>
+                    <form method="post" th:action="@{/marketing/banners/{id}/delete(id=${b.id})}"
+                          onsubmit="return confirm('Xóa bìa trang chủ này?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

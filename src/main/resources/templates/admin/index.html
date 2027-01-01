@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Doanh thu online')}"></head>
+<body class="erp-shell-active">
+
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container-fluid px-3 px-lg-4 pb-5 staff-home-wrap">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1 class="h3 fw-bold mt-4">Doanh thu online</h1>
+    <p class="text-secondary">Toàn bộ đơn đặt trên website đã hoàn tất và có hóa đơn, tính từ khi mở cửa hàng.</p>
+    <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
+        <div class="col">
+            <div class="card border-0 shadow-sm p-4">
+                <h2 class="h6 text-secondary">Đơn đã hoàn tất</h2>
+                <strong class="h3" th:text="${sales.completedOrders}"></strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card border-0 shadow-sm p-4">
+                <h2 class="h6 text-secondary">Doanh thu sau hoàn tiền</h2>
+                <strong class="h3 text-primary" th:text="${#numbers.formatDecimal(sales.net(),1,'POINT',0,'COMMA') + ' đ'}"></strong>
+            </div>
+        </div>
+    </div>
+    <dl class="card border-0 shadow-sm p-4">
+        <dt>Tổng tiền trên hóa đơn</dt>
+        <dd th:text="${#numbers.formatDecimal(sales.gross,1,'POINT',0,'COMMA') + ' đ'}"></dd>
+        <dt>Đã ghi nhận hoàn</dt>
+        <dd class="mb-0" th:text="${#numbers.formatDecimal(sales.refunded,1,'POINT',0,'COMMA') + ' đ'}"></dd>
+    </dl>
+    <a class="btn btn-primary" th:href="@{/staff/orders}">Xem đơn hàng</a>
+</main>
+</body>
+</html>

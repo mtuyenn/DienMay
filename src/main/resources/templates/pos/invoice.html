@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Hóa đơn bán hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page"
+      id="invoice-page"
+      th:with="i=${detail.invoice}">
+
+    <div class="no-print">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+
+        <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+            <a th:href="@{/staff}">Quản lý cửa hàng</a>
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <a th:href="@{/pos/invoices}">Danh sách hóa đơn</a>
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <span class="erp-m-breadcrumb-current" th:text="${i.code}"></span>
+        </nav>
+
+        <!-- Action Header Bar (Hidden when printing A5) -->
+        <header class="erp-m-header mb-4">
+            <div>
+                <div class="erp-m-title-row">
+                    <h1 class="erp-m-title">Chi tiết hóa đơn</h1>
+                    <span class="erp-m-code-badge" th:text="${i.code}"></span>
+                    <span th:replace="~{fragments/status :: invoiceState(${i.status},${returnLabels.get(i.id)})}"></span>
+                </div>
+                <p class="erp-m-subtitle" th:text="${i.branchName + ' · Người lập: ' + i.cashierName + ' · ' + #temporals.format(i.createdAt,'dd/MM/yyyy HH:mm')}"></p>
+            </div>
+            <div class="erp-m-actions">
+                <a class="erp-m-btn-outline" th:href="@{/pos/invoices}">
+                    <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                    <span>Danh sách hóa đơn</span>
+                </a>
+                <a th:if="${returnScreen != null and (returnScreen.canCancel or returnScreen.canReturn)}"
+                   class="btn btn-warning fw-bold"
+                   th:href="@{/pos/invoices/{id}/returns/new(id=${i.id})}">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">assignment_return</span>
+                    <span th:text="${returnScreen.canCancel ? 'Trả hàng / Hủy hóa đơn' : 'Trả hàng'}"></span>
+                </a>
+                <button id="print-invoice" type="button" class="erp-m-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size:18px">print</span>
+                    <span>In hóa đơn</span>
+                </button>
+            </div>
+        </header>
+    </div>
+
+    <!-- A5 Print-Ready Invoice Document (Stitch fac955c1261c4fcb8a20c5ff849490c2 & b63c001a52a5402ba58a2b9a20dbaff1) -->
+    <article class="invoice-paper erp-a5-paper">
+        <div class="erp-a5-brand-bar">
+            <div>
+                <div class="fw-extrabold fs-5 text-primary">HỆ THỐNG THẾ GIỚI ĐIỆN MÁY</div>
+                <div class="small fw-semibold" th:text="${i.branchName}"></div>
+                <div class="small text-secondary">Hotline CSKH &amp; Bảo hành: 1900 0000</div>
+            </div>
+            <div class="text-end">
+                <div class="badge text-bg-light border text-dark fw-bold mb-1">HÓA ĐƠN BÁN HÀNG</div>
+                <div class="small fw-bold font-monospace" th:text="${i.code}"></div>
+                <div><span th:replace="~{fragments/status :: invoiceState(${i.status},${returnLabels.get(i.id)})}"></span></div>
+            </div>
+        </div>
+
+        <header class="text-center mb-3">
+            <h2 class="h4 fw-extrabold mb-1">HÓA ĐƠN BÁN HÀNG</h2>
+            <div class="small text-secondary" th:text="${'Ngày giờ lập: ' + #temporals.format(i.createdAt,'dd/MM/yyyy HH:mm')}"></div>
+        </header>
+
+        <div class="row g-3 mb-4 p-3 rounded-3" style="background: var(--color-surface-low);">
+            <div class="col-sm-6 small">
+                <div><span class="text-secondary">Chi nhánh:</span> <strong th:text="${i.branchName}"></strong></div>
+                <div><span class="text-secondary">Người lập:</span> <strong th:text="${i.cashierName}"></strong></div>
+                <div><span class="text-secondary">Ngày giờ:</span> <span th:text="${#temporals.format(i.createdAt,'dd/MM/yyyy HH:mm')}"></span></div>
+            </div>
+            <div class="col-sm-6 small">
+                <div><span class="text-secondary">Khách hàng:</span> <strong th:text="${i.customerName ?: 'Khách lẻ'}"></strong></div>
+                <div><span class="text-secondary">Số điện thoại:</span> <strong th:text="${i.customerPhone ?: '—'}"></strong></div>
+            </div>
+        </div>
+
+        <div class="table-responsive mb-3">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Sản phẩm / Serial</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Đơn giá</th>
+                    <th class="text-end">Thành tiền</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="line : ${i.items}">
+                    <td>
+                        <strong th:text="${line.productName}"></strong>
+                        <div class="small text-secondary font-monospace" th:text="${line.sku}"></div>
+                        <div th:if="${line.serialNo}" class="small fw-semibold text-primary">
+                            Serial: <span class="font-monospace" th:text="${line.serialNo}"></span>
+                        </div>
+                        <div th:if="${detail.warrantyEnds.containsKey(line.id)}" class="small text-success">
+                            Bảo hành đến: <span th:text="${#temporals.format(detail.warrantyEnds.get(line.id),'dd/MM/yyyy')}"></span>
+                            <strong th:if="${detail.voidedWarranties.contains(line.id)}" class="text-danger">(Đã hủy bảo hành)</strong>
+                        </div>
+                    </td>
+                    <td class="text-center fw-semibold" th:text="${line.quantity}"></td>
+                    <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(line.unitPrice,1,'POINT',line.unitPrice.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></td>
+                    <td class="text-end text-nowrap fw-bold" th:text="${#numbers.formatDecimal(line.lineTotal,1,'POINT',line.lineTotal.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="invoice-totals ms-auto p-3 rounded-3" style="max-width:340px;background: var(--color-surface-low);">
+            <div class="d-flex justify-content-between gap-4 small mb-1">
+                <span class="text-secondary">Tiền hàng</span>
+                <span class="fw-semibold" th:text="${#numbers.formatDecimal(i.subtotal,1,'POINT',i.subtotal.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+            </div>
+            <div class="d-flex justify-content-between gap-4 small mb-2">
+                <span class="text-secondary">Giảm giá</span>
+                <span class="fw-semibold" th:text="${#numbers.formatDecimal(i.discountAmount,1,'POINT',i.discountAmount.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+            </div>
+            <div class="d-flex justify-content-between gap-4 fw-bold fs-5 pt-2 border-top">
+                <span>Tổng cộng</span>
+                <span class="text-danger" th:text="${#numbers.formatDecimal(i.totalAmount,1,'POINT',i.totalAmount.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top">
+            <h3 class="h6 fw-bold mb-2">Thanh toán</h3>
+            <ul class="list-unstyled small mb-2">
+                <li th:each="p : ${i.payments}" class="mb-1">
+                    <strong th:text="${p.method.label}"></strong>:
+                    <span class="fw-semibold" th:text="${#numbers.formatDecimal(p.amount,1,'POINT',p.amount.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+                    <th:block th:if="${p.cashReceived != null}">
+                        · Khách đưa: <span th:text="${#numbers.formatDecimal(p.cashReceived,1,'POINT',p.cashReceived.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+                        · Tiền thối: <span th:text="${#numbers.formatDecimal(p.changeGiven,1,'POINT',p.changeGiven.stripTrailingZeros().scale() > 0 ? 2 : 0,'COMMA') + ' đ'}"></span>
+                    </th:block>
+                    <span th:if="${p.referenceCode}" th:text="${' · Mã: ' + p.referenceCode}"></span>
+                </li>
+            </ul>
+            <p th:if="${i.note}" class="preserve-lines small text-secondary mb-0" th:text="${'Ghi chú: ' + i.note}"></p>
+        </div>
+
+        <!-- Print-Only A5 Signature Row -->
+        <div class="erp-a5-signatures">
+            <div>
+                <div class="fw-bold">NGƯỜI MUA HÀNG</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div>
+                <div class="fw-bold">NGƯỜI LẬP PHIẾU</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+            </div>
+        </div>
+
+        <p class="text-center small text-secondary mt-4 mb-0">Cảm ơn quý khách đã tin tưởng mua sắm tại Thế Giới Điện Máy!</p>
+    </article>
+</main>
+<script th:src="@{/js/pos.js}" defer></script>
+</body>
+</html>

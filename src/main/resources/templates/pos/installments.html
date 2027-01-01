@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ trả góp 0%')}"></head>
+<body class="erp-shell">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h4 fw-bold mb-1">Trả góp và lịch thu từng kỳ</h1>
+            <p class="text-muted small mb-0">Duyệt hồ sơ trả góp khách gửi từ website hoặc lập hồ sơ mới và theo dõi thu tiền từng kỳ.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{/staff}">Quản lý cửa hàng</a>
+    </div>
+
+    <section class="card mb-4">
+        <div class="card-header fw-bold">Lập hồ sơ trả góp mới</div>
+        <div class="card-body">
+            <form method="post" th:action="@{/pos/installments}" th:object="${createForm}" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Gói trả góp *</label>
+                    <select th:field="*{planId}" class="form-select form-select-sm" required>
+                        <option th:each="p : ${plans}" th:value="${p.id}" th:text="${p.name + ' (' + p.termMonths + ' tháng)'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Tên khách hàng *</label>
+                    <input type="text" th:field="*{customerName}" class="form-control form-control-sm" required maxlength="120">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Số điện thoại *</label>
+                    <input type="text" th:field="*{customerPhone}" class="form-control form-control-sm" required placeholder="0901234567">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">4 số cuối CCCD</label>
+                    <input type="text" th:field="*{idCardLast4}" class="form-control form-control-sm" maxlength="4" pattern="\d{4}" placeholder="1234">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Giá trị SP (VNĐ) *</label>
+                    <input type="number" th:field="*{principalAmount}" min="3000000" step="10000" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Trả trước (để trống = tối thiểu gói)</label>
+                    <input type="number" th:field="*{downPaymentAmount}" min="0" step="10000" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label small fw-semibold">Ghi chú hồ sơ</label>
+                    <input type="text" th:field="*{note}" class="form-control form-control-sm" maxlength="255">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Tạo hồ sơ</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header fw-bold">Danh sách hợp đồng trả góp</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                <tr><th>Mã HĐ / Gói</th><th>Khách hàng</th><th>Giá trị / Trả trước / Góp</th><th>Đã thu / Còn lại</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(contracts)}"><td colspan="6" class="text-center text-muted py-3">Chưa có hợp đồng trả góp nào.</td></tr>
+                <tr th:each="c : ${contracts}">
+                    <td class="small">
+                        <div class="font-monospace fw-semibold" th:text="${c.contractCode}"></div>
+                        <div class="text-muted" th:text="${c.planName}"></div>
+                        <div class="text-primary small" th:if="${c.note}" th:text="${c.note}"></div>
+                    </td>
+                    <td class="small" th:text="${c.customerName + ' · ' + c.customerPhone}"></td>
+                    <td class="small" th:text="${#numbers.formatDecimal(c.principalAmount, 0, 'POINT', 0, 'COMMA') + ' / ' + #numbers.formatDecimal(c.downPaymentAmount, 0, 'POINT', 0, 'COMMA') + ' / ' + #numbers.formatDecimal(c.totalPayable, 0, 'POINT', 0, 'COMMA')}"></td>
+                    <td class="small" th:text="${#numbers.formatDecimal(c.paidAmount, 0, 'POINT', 0, 'COMMA') + ' / ' + #numbers.formatDecimal(c.remainingAmount, 0, 'POINT', 0, 'COMMA')}"></td>
+                    <td><span class="badge text-bg-secondary" th:text="${c.status.label}"></span></td>
+                    <td>
+                        <div th:if="${canApprove and c.status.name()=='PENDING_APPROVAL'}" class="d-flex gap-1">
+                            <form th:action="@{/pos/installments/{id}/approve(id=${c.id})}" method="post" style="margin:0">
+                                <button type="submit" class="btn btn-sm btn-success">Duyệt</button>
+                            </form>
+                            <form th:action="@{/pos/installments/{id}/reject(id=${c.id})}" method="post" style="margin:0">
+                                <input type="hidden" name="reason" value="Không đạt thẩm định">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                            </form>
+                        </div>
+                        <div th:if="${c.status.name()=='ACTIVE'}" class="small">
+                            <th:block th:each="s : ${c.schedules}" th:if="${s.status.name()=='PENDING'}">
+                                <form th:action="@{/pos/installments/{cid}/schedules/{sid}/pay(cid=${c.id},sid=${s.id})}" method="post" class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                                    <select name="method" class="form-select form-select-sm" style="width:auto">
+                                        <option value="CASH">Tiền mặt</option>
+                                        <option value="TRANSFER">Chuyển khoản</option>
+                                        <option value="CARD">Thẻ</option>
+                                    </select>
+                                    <input type="text" name="ref" class="form-control form-control-sm" style="width:120px" maxlength="100" placeholder="Mã chứng từ">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap" th:text="${(s.installmentNo == 0 ? 'Thu trả trước' : 'Thu kỳ ' + s.installmentNo) + ' (' + #numbers.formatDecimal(s.dueAmount, 0, 'POINT', 0, 'COMMA') + ' ₫)'}"></button>
+                                </form>
+                            </th:block>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

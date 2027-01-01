@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Chi tiết phiếu bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container-fluid px-3 px-lg-4 py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <header class="erp-m-header">
+        <div>
+            <nav class="erp-m-breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/staff}">Bảng điều khiển</a>
+                <span>/</span>
+                <a th:href="@{/staff/warranty/tickets}">Phiếu bảo hành</a>
+                <span>/</span>
+                <span aria-current="page" th:text="${screen.ticket.code}"></span>
+            </nav>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="erp-m-title mb-0" th:text="${screen.ticket.code}"></h1>
+                <span th:replace="~{fragments/warranty :: status(${screen.ticket.status})}"></span>
+            </div>
+            <p class="erp-m-subtitle" th:text="${screen.productName + ' · ' + screen.branchName}"></p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="btn btn-outline-primary" th:href="@{/staff/warranty/tickets/{id}/print(id=${screen.ticket.id})}">In biên nhận</a>
+            <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/tickets}">Danh sách</a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <section class="col-12 col-lg-7 d-flex flex-column gap-4">
+            <div class="erp-m-card">
+                <div class="erp-m-card-head">
+                    <h2 class="erp-m-card-title" th:text="${screen.productName}"></h2>
+                </div>
+                <div class="erp-m-card-body">
+                    <dl class="row mb-0 gy-2">
+                        <dt class="col-sm-4 text-secondary">Serial</dt>
+                        <dd class="col-sm-8"><span class="erp-m-code" th:text="${screen.ticket.serialNo}"></span></dd>
+
+                        <dt class="col-sm-4 text-secondary">Chi nhánh tiếp nhận</dt>
+                        <dd class="col-sm-8" th:text="${screen.branchName}"></dd>
+
+                        <dt class="col-sm-4 text-secondary">Khách hàng</dt>
+                        <dd class="col-sm-8" th:text="${(screen.customerName ?: 'Khách hàng')+' · '+screen.customerPhone}"></dd>
+
+                        <dt class="col-sm-4 text-secondary">Hóa đơn gốc</dt>
+                        <dd class="col-sm-8">
+                            <a th:href="@{/staff/warranty/invoices/{id}(id=${screen.invoiceId})}">Xem hóa đơn</a>
+                        </dd>
+
+                        <dt class="col-sm-4 text-secondary">Mô tả lỗi</dt>
+                        <dd class="col-sm-8 preserve-lines" th:text="${screen.ticket.issueDescription}"></dd>
+
+                        <th:block th:if="${screen.ticket.outOfWarranty}">
+                            <dt class="col-sm-4 text-secondary">Ngoài bảo hành</dt>
+                            <dd class="col-sm-8 preserve-lines text-warning-emphasis" th:text="${screen.ticket.overrideReason}"></dd>
+                        </th:block>
+
+                        <th:block th:if="${screen.ticket.diagnosis!=null}">
+                            <dt class="col-sm-4 text-secondary">Chẩn đoán</dt>
+                            <dd class="col-sm-8 preserve-lines" th:text="${screen.ticket.diagnosis}"></dd>
+                            <dt class="col-sm-4 text-secondary">Kết quả</dt>
+                            <dd class="col-sm-8 preserve-lines" th:text="${screen.ticket.resolution}"></dd>
+                        </th:block>
+
+                        <th:block th:if="${screen.ticket.rejectReason!=null}">
+                            <dt class="col-sm-4 text-secondary">Lý do từ chối</dt>
+                            <dd class="col-sm-8 preserve-lines text-danger" th:text="${screen.ticket.rejectReason}"></dd>
+                        </th:block>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Ảnh hiện trạng & bằng chứng lỗi -->
+            <div class="erp-m-card">
+                <div class="erp-m-card-head d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <h2 class="erp-m-card-title mb-0 d-flex align-items-center gap-2">
+                        <span class="material-symbols-outlined text-primary" style="font-size:20px">photo_camera</span>
+                        <span>Ảnh hiện trạng &amp; bằng chứng lỗi</span>
+                        <span class="badge text-bg-light border" th:if="${ticketImages != null}"
+                              th:text="${#lists.size(ticketImages) + ' ảnh'}">0 ảnh</span>
+                    </h2>
+                </div>
+                <div class="erp-m-card-body">
+                    <div th:if="${ticketImages == null or #lists.isEmpty(ticketImages)}"
+                         class="small text-secondary mb-3">
+                        Chưa có ảnh hiện trạng nào. Nhân viên bảo hành có thể chụp &amp; tải ảnh ngoại quan lúc tiếp nhận, tem niêm phong hoặc ảnh bằng chứng lỗi kỹ thuật (tối đa 10 ảnh).
+                    </div>
+
+                    <div th:if="${ticketImages != null and !#lists.isEmpty(ticketImages)}" class="erp-wti-grid mb-3">
+                        <figure class="erp-wti-item" th:each="img : ${ticketImages}">
+                            <a th:href="${img.imageUrl}" target="_blank" rel="noopener" class="erp-wti-thumb" title="Mở ảnh kích thước đầy đủ">
+                                <img th:src="${img.imageUrl}" th:alt="${img.caption ?: 'Ảnh hiện trạng bảo hành'}" loading="lazy">
+                            </a>
+                            <figcaption class="erp-wti-meta">
+                                <div class="cap" th:text="${img.caption ?: 'Ảnh hiện trạng'}"></div>
+                                <div class="d-flex align-items-center justify-content-between gap-1 mt-1">
+                                    <span class="time" th:text="${#temporals.format(img.createdAt, 'dd/MM HH:mm')}"></span>
+                                    <form th:action="@{/staff/warranty/tickets/{tid}/images/{iid}/delete(tid=${screen.ticket.id},iid=${img.id})}"
+                                          method="post" style="margin:0" onsubmit="return confirm('Xóa ảnh này khỏi phiếu bảo hành?')">
+                                        <button type="submit" class="erp-wti-del" title="Xóa ảnh">Xóa</button>
+                                    </form>
+                                </div>
+                            </figcaption>
+                        </figure>
+                    </div>
+
+                    <form th:action="@{/staff/warranty/tickets/{id}/images(id=${screen.ticket.id})}"
+                          method="post" enctype="multipart/form-data" class="erp-wti-upload">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-12 col-md-6">
+                                <label for="wtiFiles" class="form-label small fw-semibold mb-1">Chọn ảnh hiện trạng / lỗi (JPG, PNG, WEBP)</label>
+                                <input id="wtiFiles" name="files" type="file" multiple required
+                                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                       class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label for="wtiCaption" class="form-label small fw-semibold mb-1">Ghi chú ảnh (tùy chọn)</label>
+                                <input id="wtiCaption" name="caption" type="text" maxlength="150"
+                                       list="wtiCaptionPresets" class="form-control form-control-sm"
+                                       placeholder="VD: Ngoại quan lúc nhận...">
+                                <datalist id="wtiCaptionPresets">
+                                    <option value="Ngoại quan lúc tiếp nhận"></option>
+                                    <option value="Tem Serial / niêm phong"></option>
+                                    <option value="Ảnh bằng chứng lỗi kỹ thuật"></option>
+                                    <option value="Ảnh sau khi hoàn tất sửa chữa"></option>
+                                </datalist>
+                            </div>
+                            <div class="col-12 col-md-2">
+                                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Tải lên</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="erp-m-card">
+                <div class="erp-m-card-head">
+                    <h2 class="erp-m-card-title">Dòng thời gian xử lý</h2>
+                </div>
+                <div class="erp-m-card-body">
+                    <div th:replace="~{fragments/warranty :: staffTimeline(${screen.history})}"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-12 col-lg-5 d-flex flex-column gap-3">
+            <h2 class="h5 mb-0">Thao tác xử lý phiếu</h2>
+
+            <form th:if="${screen.ticket.status.name()=='RECEIVED'}"
+                  th:action="@{/staff/warranty/tickets/{id}/transition(id=${screen.ticket.id})}"
+                  method="post"
+                  class="erp-m-card erp-m-card-body"
+                  data-confirm="Bắt đầu sửa sản phẩm này?">
+                <input type="hidden" name="version" th:value="${screen.ticket.version}">
+                <input type="hidden" name="target" value="IN_REPAIR">
+                <p class="small text-secondary mb-3">Chuyển phiếu sang trạng thái đang sửa chữa kỹ thuật.</p>
+                <button class="btn btn-primary w-100">Bắt đầu sửa</button>
+            </form>
+
+            <form th:if="${screen.ticket.status.name()=='IN_REPAIR'}"
+                  th:action="@{/staff/warranty/tickets/{id}/transition(id=${screen.ticket.id})}"
+                  method="post"
+                  class="erp-m-card erp-m-card-body d-flex flex-column gap-3"
+                  data-confirm="Xác nhận đã sửa xong?">
+                <input type="hidden" name="version" th:value="${screen.ticket.version}">
+                <input type="hidden" name="target" value="COMPLETED">
+                <div>
+                    <label for="diagnosis" class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
+                    <textarea id="diagnosis" name="diagnosis" class="form-control" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <div>
+                    <label for="resolution" class="form-label">Kết quả sửa chữa <span class="text-danger">*</span></label>
+                    <textarea id="resolution" name="resolution" class="form-control" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <button class="btn btn-success w-100">Hoàn tất sửa chữa</button>
+            </form>
+
+            <form th:if="${screen.ticket.status.name()=='RECEIVED' or screen.ticket.status.name()=='IN_REPAIR'}"
+                  th:action="@{/staff/warranty/tickets/{id}/transition(id=${screen.ticket.id})}"
+                  method="post"
+                  class="erp-m-card erp-m-card-body d-flex flex-column gap-3"
+                  data-confirm="Xác nhận từ chối bảo hành?">
+                <input type="hidden" name="version" th:value="${screen.ticket.version}">
+                <input type="hidden" name="target" value="REJECTED">
+                <div>
+                    <label for="rejectReason" class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                    <textarea id="rejectReason" name="reason" class="form-control" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <button class="btn btn-outline-danger w-100">Từ chối bảo hành</button>
+            </form>
+
+            <form th:if="${screen.ticket.status.name()=='COMPLETED' or screen.ticket.status.name()=='REJECTED'}"
+                  th:action="@{/staff/warranty/tickets/{id}/transition(id=${screen.ticket.id})}"
+                  method="post"
+                  class="erp-m-card erp-m-card-body"
+                  data-confirm="Xác nhận đã giao sản phẩm lại cho khách?">
+                <input type="hidden" name="version" th:value="${screen.ticket.version}">
+                <input type="hidden" name="target" value="RETURNED">
+                <p class="small text-secondary mb-3">Xác nhận khách hàng đã nhận lại sản phẩm và hoàn tất phiếu.</p>
+                <button class="btn btn-success w-100">Trả khách</button>
+            </form>
+
+            <form th:if="${screen.ticket.status.name()=='RECEIVED'}"
+                  th:action="@{/staff/warranty/tickets/{id}/transition(id=${screen.ticket.id})}"
+                  method="post"
+                  class="erp-m-card erp-m-card-body d-flex flex-column gap-3"
+                  data-confirm="Xác nhận hủy phiếu bảo hành?">
+                <input type="hidden" name="version" th:value="${screen.ticket.version}">
+                <input type="hidden" name="target" value="CANCELLED">
+                <div>
+                    <label for="cancelReason" class="form-label">Lý do hủy <span class="text-danger">*</span></label>
+                    <textarea id="cancelReason" name="reason" class="form-control" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <button class="btn btn-outline-danger w-100">Hủy phiếu</button>
+            </form>
+
+            <p th:if="${!screen.ticket.status.open}" class="alert alert-secondary mb-0">
+                Phiếu đã đóng, không còn thao tác cập nhật.
+            </p>
+        </section>
+    </div>
+</main>
+<script th:src="@{/js/warranty.js}" defer></script>
+</body>
+</html>

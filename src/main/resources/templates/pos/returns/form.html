@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Xử lý trả hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/pos/invoices}">Hóa đơn</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/pos/invoices/{id}(id=${screen.invoice.id})}" th:text="${screen.invoice.code}"></a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Xử lý trả hàng</span>
+    </nav>
+
+    <!-- Header (Stitch f4e5781c566d4718959d1b118c98772d) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Xử lý trả hàng</h1>
+                <span class="erp-m-code-badge" th:text="${screen.invoice.code}"></span>
+                <span class="erp-m-pill" th:text="${screen.invoice.branchName}"></span>
+            </div>
+            <p class="erp-m-subtitle">
+                Mã hóa đơn: <a th:href="@{/pos/invoices/{id}(id=${screen.invoice.id})}" class="fw-bold text-primary text-decoration-none" th:text="${screen.invoice.code}"></a>
+                · Chọn dòng sản phẩm hợp lệ và nhập lý do để ghi nhận trả hàng hoặc hủy toàn bộ hóa đơn.
+            </p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="erp-m-btn-outline" th:href="@{/pos/invoices/{id}(id=${screen.invoice.id})}">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Quay lại hóa đơn</span>
+            </a>
+        </div>
+    </header>
+
+    <div th:if="${screen.message}" class="alert alert-warning d-flex align-items-center gap-2 rounded-3 shadow-sm border-0 mb-4" role="status">
+        <span class="material-symbols-outlined">info</span>
+        <span th:text="${screen.message}"></span>
+    </div>
+
+    <!-- Partial / Line Item Return Form -->
+    <section th:if="${screen.canReturn}" class="erp-m-card">
+        <div class="erp-m-card-head">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-card-icon">
+                    <span class="material-symbols-outlined" style="font-size:20px">assignment_return</span>
+                </span>
+                <div>
+                    <h2 class="erp-m-card-title">Chọn sản phẩm trả hàng</h2>
+                    <p class="erp-m-card-sub">Tiền hoàn được server tính từ giá bán và giảm giá gốc, làm tròn đến đồng theo số trả lũy kế.</p>
+                </div>
+            </div>
+        </div>
+
+        <form th:action="@{/pos/invoices/{id}/returns(id=${screen.invoice.id})}"
+              method="post"
+              th:object="${form}"
+              data-confirm="Xác nhận trả các dòng đã chọn và ghi nhận hoàn tiền?">
+
+            <div class="table-responsive mb-3">
+                <table class="table erp-m-table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Sản phẩm / Serial</th>
+                        <th class="text-center">Đã bán</th>
+                        <th class="text-center">Đã trả</th>
+                        <th class="text-center">Còn được trả</th>
+                        <th style="width:150px">Số lượng trả</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="line,stat : ${screen.lines}">
+                        <td>
+                            <b th:text="${line.productName}"></b>
+                            <div th:if="${line.serialNo}" class="small font-monospace text-primary" th:text="${line.serialNo}"></div>
+                            <small th:if="${line.blockedReason}" class="text-danger d-block" th:text="${line.blockedReason}"></small>
+                        </td>
+                        <td class="text-center fw-semibold" th:text="${line.soldQuantity}"></td>
+                        <td class="text-center text-secondary" th:text="${line.returnedQuantity}"></td>
+                        <td class="text-center fw-bold text-primary" th:text="${line.remaining}"></td>
+                        <td>
+                            <input type="hidden" th:field="*{lines[__${stat.index}__].invoiceItemId}">
+                            <input type="hidden" th:field="*{lines[__${stat.index}__].expectedReturnedQuantity}">
+                            <input class="form-control erp-m-input cart-quantity"
+                                   type="number"
+                                   min="0"
+                                   step="1"
+                                   th:max="${line.returnable ? line.remaining : 0}"
+                                   th:field="*{lines[__${stat.index}__].quantity}"
+                                   th:readonly="${!line.returnable}"
+                                   aria-label="Số lượng trả">
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-3 rounded-3 mb-3 small text-secondary" style="background: var(--color-surface-low);">
+                Hoàn theo phương thức thu ban đầu; phiếu đã ghi nhận không sửa/xóa và tự động vô hiệu bảo hành tương ứng với Serial trả lại.
+            </div>
+
+            <div class="mb-3">
+                <label for="return-reason" class="erp-m-label">Lý do trả <span class="text-danger">*</span></label>
+                <textarea id="return-reason" class="form-control erp-m-input" th:field="*{reason}" required maxlength="255" rows="2" placeholder="Ghi rõ lý do khách trả hàng hoặc tình trạng kiểm tra tại quầy..."></textarea>
+            </div>
+
+            <div class="erp-m-form-footer">
+                <a class="btn btn-outline-secondary" th:href="@{/pos/invoices/{id}(id=${screen.invoice.id})}">Hủy</a>
+                <button class="btn btn-warning fw-bold px-4" type="submit">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">check_circle</span>
+                    <span>Xác nhận trả hàng</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Full Invoice Cancellation Section -->
+    <section th:if="${screen.canCancel}" class="erp-m-card border-danger">
+        <div class="erp-m-card-head">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-kpi-icon danger">
+                    <span class="material-symbols-outlined" style="font-size:20px">cancel</span>
+                </span>
+                <div>
+                    <h2 class="erp-m-card-title text-danger">Hủy toàn bộ hóa đơn</h2>
+                    <p class="erp-m-card-sub">Chỉ hủy khi chưa trả dòng nào và còn đủ điều kiện thời hạn, trạng thái Serial. Hệ thống nhập lại toàn bộ hàng và hoàn toàn bộ số đã thu.</p>
+                </div>
+            </div>
+        </div>
+
+        <form th:action="@{/pos/invoices/{id}/cancel(id=${screen.invoice.id})}"
+              method="post"
+              data-confirm="Hủy toàn bộ hóa đơn và hoàn toàn bộ số đã thu? Không thể xử lý lại.">
+            <div class="mb-3">
+                <label for="cancel-reason" class="erp-m-label">Lý do hủy <span class="text-danger">*</span></label>
+                <textarea id="cancel-reason" name="reason" class="form-control erp-m-input" required maxlength="255" rows="2" th:text="${form.reason}" placeholder="Nhập lý do hủy toàn bộ hóa đơn..."></textarea>
+            </div>
+            <div class="d-flex justify-content-end">
+                <button class="btn btn-danger fw-bold px-4" type="submit">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">delete_forever</span>
+                    <span>Hủy hóa đơn</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/pos.js}" defer></script>
+</body>
+</html>

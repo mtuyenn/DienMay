@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Theo dõi phiếu bảo hành')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4 warranty-shell">
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/warranty}">Tra cứu bảo hành</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active">Theo dõi phiếu bảo hành</span>
+    </nav>
+
+    <!-- Header (Stitch 265ba264dc4e4450bde4f6635d50efc9) -->
+    <section class="acct-header-card mb-4">
+        <div class="acct-header-top">
+            <div>
+                <div class="auth-badge mb-2">
+                    <span class="material-symbols-outlined" style="font-size:15px">verified</span>
+                    <span>TRUNG TÂM BẢO HÀNH CHÍNH HÃNG THẾ GIỚI ĐIỆN MÁY</span>
+                </div>
+                <h1 class="acct-page-title mb-1">Theo dõi phiếu bảo hành</h1>
+                <p class="acct-page-sub mb-0">Nhập mã phiếu trên biên nhận và Serial của sản phẩm để xem tiến độ xử lý thực tế.</p>
+            </div>
+            <div class="war-info-strip">
+                <span class="material-symbols-outlined text-primary" style="font-size:18px">sync</span>
+                <div>
+                    <div class="fw-bold small text-dark">HỆ THỐNG ĐỒNG BỘ</div>
+                    <div style="font-size:0.75rem">Cập nhật theo giờ Việt Nam</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Track Form Card -->
+    <section class="acct-section-card mb-4">
+        <form th:action="@{/warranty/track}" method="post">
+            <div class="war-track-grid">
+                <div>
+                    <label for="ticketCode" class="auth-label mb-1">Mã phiếu <span class="text-danger">*</span></label>
+                    <div class="auth-input-wrap">
+                        <span class="material-symbols-outlined auth-input-icon">confirmation_number</span>
+                        <input id="ticketCode" name="ticketCode" class="form-control auth-input" maxlength="40" required autocomplete="off" placeholder="BH-…">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="serialNo" class="auth-label mb-1">Serial / IMEI <span class="text-danger">*</span></label>
+                    <div class="auth-input-wrap">
+                        <span class="material-symbols-outlined auth-input-icon">qr_code_scanner</span>
+                        <input id="serialNo" name="serialNo" class="form-control auth-input" maxlength="30" required autocomplete="off" placeholder="Nhập Serial hoặc IMEI thiết bị">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary fw-bold px-4 d-inline-flex align-items-center justify-content-center gap-2" style="height:44px" type="submit">
+                    <span class="material-symbols-outlined" style="font-size:19px">manage_search</span>
+                    <span>Theo dõi phiếu</span>
+                </button>
+            </div>
+
+            <div class="war-info-strip mt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="d-inline-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined text-primary" style="font-size:17px">info</span>
+                    <span>Thông tin mã phiếu được in ở góc trên bên phải của biên nhận tiếp nhận máy tại quầy giao dịch Thế Giới Điện Máy.</span>
+                </span>
+                <a th:href="@{/order-lookup}" class="fw-bold text-primary text-decoration-none text-nowrap">Mất biên nhận / quên mã phiếu? Tra bằng SĐT (OTP) →</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Not Found Alert -->
+    <div th:if="${searched==true and result==null}" class="alert alert-info d-flex align-items-center gap-2 rounded-3 shadow-sm border-0 mb-4" role="status">
+        <span class="material-symbols-outlined">info</span>
+        <span>Không tìm thấy phiếu bảo hành khớp với thông tin đã nhập.</span>
+    </div>
+
+    <!-- Real Backend Tracking Result (No fake timeline steps) -->
+    <section th:if="${result!=null}" class="acct-section-card mb-4">
+        <div class="acct-section-head">
+            <div class="acct-section-icon">
+                <span class="material-symbols-outlined">build_circle</span>
+            </div>
+            <div class="flex-grow-1 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <h2 class="acct-section-title">Tiến độ bảo hành</h2>
+                    <p class="acct-section-sub">Lịch sử cập nhật trạng thái thực tế từ hệ thống kỹ thuật.</p>
+                </div>
+                <div>
+                    <span th:replace="~{fragments/warranty :: status(${result.status})}"></span>
+                </div>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/warranty :: timeline(${result.timeline})}"></div>
+
+    </section>
+
+    <!-- Footer Navigation & Privacy Commitment -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <a th:href="@{/warranty}" class="fw-bold text-primary text-decoration-none">← Tra cứu thời hạn bảo hành</a>
+        <div class="war-privacy-box">
+            <span class="material-symbols-outlined text-primary" style="font-size:18px">verified_user</span>
+            <span><strong>Cam kết bảo mật:</strong> Trang tra cứu công khai không hiển thị danh tính, số điện thoại, địa chỉ hay chẩn đoán nội bộ.</span>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quản lý danh mục')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page"
+      th:with="totalCat=${#lists.size(items)},
+               rootCat=${#lists.size(items.?[parentName == null])},
+               childCat=${#lists.size(items.?[parentName != null])}">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Quản lý danh mục</span>
+    </nav>
+
+    <!-- Header (Stitch 82ca764ca19a4cb687133cebc180e07b) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Quản lý danh mục</h1>
+                <span class="erp-m-pill" th:text="${totalCat + ' danh mục'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Tổ chức danh mục ngành hàng điện máy và quan hệ danh mục cha dùng chung cho website và trang quản trị.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/admin/catalog/categories/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>
+                <span>Thêm danh mục</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Real KPI Summary -->
+    <section class="erp-m-kpi-grid">
+        <div class="erp-m-kpi-card">
+            <div class="erp-m-kpi-top">
+                <span class="erp-m-kpi-label">Tổng danh mục</span>
+                <span class="erp-m-kpi-icon">
+                    <span class="material-symbols-outlined" style="font-size:20px">category</span>
+                </span>
+            </div>
+            <div class="erp-m-kpi-val" th:text="${totalCat}">0</div>
+            <div class="erp-m-kpi-sub">Ngành hàng đang lưu trong hệ thống</div>
+        </div>
+        <div class="erp-m-kpi-card">
+            <div class="erp-m-kpi-top">
+                <span class="erp-m-kpi-label">Danh mục gốc</span>
+                <span class="erp-m-kpi-icon success">
+                    <span class="material-symbols-outlined" style="font-size:20px">folder</span>
+                </span>
+            </div>
+            <div class="erp-m-kpi-val" th:text="${rootCat}">0</div>
+            <div class="erp-m-kpi-sub">Không có danh mục cha</div>
+        </div>
+        <div class="erp-m-kpi-card">
+            <div class="erp-m-kpi-top">
+                <span class="erp-m-kpi-label">Danh mục con</span>
+                <span class="erp-m-kpi-icon muted">
+                    <span class="material-symbols-outlined" style="font-size:20px">subdirectory_arrow_right</span>
+                </span>
+            </div>
+            <div class="erp-m-kpi-val" th:text="${childCat}">0</div>
+            <div class="erp-m-kpi-sub">Trực thuộc danh mục cha</div>
+        </div>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ảnh</th>
+                    <th>Tên danh mục</th>
+                    <th>Danh mục cha</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${items}">
+                    <td><span class="erp-m-code-badge" th:text="${'#' + item.id}"></span></td>
+                    <td>
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-3 border bg-white"
+                             style="width:44px;height:44px;padding:4px;overflow:hidden;">
+                            <img th:if="${item.imageUrl != null}" th:src="${item.imageUrl}" th:alt="${item.name}"
+                                 style="max-width:100%;max-height:100%;object-fit:contain;">
+                            <span th:unless="${item.imageUrl != null}" class="material-symbols-outlined text-secondary" style="font-size:20px">category</span>
+                        </div>
+                    </td>
+                    <td class="fw-bold" th:text="${item.name}"></td>
+                    <td>
+                        <span th:if="${item.parentName != null}" class="badge text-bg-light border fw-semibold" th:text="${item.parentName}"></span>
+                        <span th:if="${item.parentName == null}" class="text-secondary">—</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/admin/catalog/categories/{id}/edit(id=${item.id})}" class="btn btn-sm btn-outline-primary me-1"
+                           onclick="return confirm('Bạn muốn sửa thông tin này?')">Sửa</a>
+                        <form th:action="@{/admin/catalog/categories/{id}/delete(id=${item.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Bạn chắc chắn muốn xóa?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(items)}">
+                    <td colspan="5" class="text-center text-secondary py-5">Chưa có dữ liệu.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${#lists.isEmpty(items)}" class="erp-m-mobile-item text-center text-secondary py-4">Chưa có dữ liệu.</div>
+        <article class="erp-m-mobile-item" th:each="item : ${items}">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span class="erp-m-code-badge" th:text="${'#' + item.id}"></span>
+                <span class="small text-secondary" th:text="${'Cha: ' + (item.parentName ?: '—')}"></span>
+            </div>
+            <div class="fw-bold mb-3" th:text="${item.name}"></div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a th:href="@{/admin/catalog/categories/{id}/edit(id=${item.id})}" class="btn btn-sm btn-outline-primary flex-fill"
+                   onclick="return confirm('Bạn muốn sửa thông tin này?')">Sửa</a>
+                <form th:action="@{/admin/catalog/categories/{id}/delete(id=${item.id})}" method="post" class="flex-fill"
+                      onsubmit="return confirm('Bạn chắc chắn muốn xóa?')" style="margin:0">
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Xóa</button>
+                </form>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>

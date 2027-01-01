@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Tra cứu bảo hành')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4 warranty-shell">
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active">Tra cứu bảo hành điện tử</span>
+    </nav>
+
+    <!-- Royal Hero + Search Card (Stitch 02742b1da0fa425c9154c86d7849caaa) -->
+    <section class="war-hero text-center mb-4">
+        <div class="war-hero-pill">
+            <span class="material-symbols-outlined" style="font-size:16px">verified_user</span>
+            <span>HỆ THỐNG BẢO HÀNH ĐIỆN TỬ CHÍNH HÃNG</span>
+        </div>
+        <h1 class="war-hero-title">Tra cứu bảo hành</h1>
+        <p class="war-hero-sub">Kiểm tra thời hạn bảo hành điện tử và tình trạng sửa chữa của thiết bị Thế Giới Điện Máy bằng mã Serial hoặc IMEI.</p>
+
+        <form th:action="@{/warranty}" method="post" class="war-search-card">
+            <div class="war-lookup-grid">
+                <div>
+                    <label for="serialNo" class="auth-label mb-1">Serial / IMEI thiết bị <span class="text-danger">*</span></label>
+                    <div class="auth-input-wrap">
+                        <span class="material-symbols-outlined auth-input-icon">qr_code_scanner</span>
+                        <input id="serialNo" name="serialNo" class="form-control auth-input" maxlength="30" required autocomplete="off" placeholder="Nhập chính xác mã Serial hoặc IMEI trên tem máy">
+                    </div>
+                </div>
+                <button class="btn btn-danger fw-bold px-4 py-2 d-inline-flex align-items-center justify-content-center gap-2" style="height:44px" type="submit">
+                    <span class="material-symbols-outlined" style="font-size:19px">search</span>
+                    <span>Tra cứu bảo hành</span>
+                </button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top small text-secondary">
+                <span class="d-inline-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined text-primary" style="font-size:16px">shield</span>
+                    <span>Tra cứu công khai bảo mật — không hiển thị thông tin cá nhân khách hàng.</span>
+                </span>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <a th:href="@{/order-lookup}" class="fw-bold text-primary text-decoration-none">Quên Serial? Xem lại từ đơn hàng theo SĐT →</a>
+                    <a th:href="@{/warranty/track}" class="fw-bold text-primary text-decoration-none">Theo dõi phiếu bảo hành →</a>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Lookup Result Area (Strictly preserves #warranty-result & public privacy rules) -->
+    <div id="warranty-result" aria-live="polite" class="mb-4">
+        <div th:if="${searched==true and result==null}" class="alert alert-info d-flex align-items-center gap-2 rounded-3 shadow-sm border-0" role="status">
+            <span class="material-symbols-outlined">info</span>
+            <span th:text="${notFoundMessage}"></span>
+        </div>
+
+        <section th:if="${result!=null}" class="acct-section-card">
+            <div class="war-profile-head mb-3">
+                <div class="war-profile-title-wrap">
+                    <div class="war-device-icon">
+                        <span class="material-symbols-outlined">verified</span>
+                    </div>
+                    <div>
+                        <span class="acct-eyebrow mb-1">Kết quả tra cứu bảo hành điện tử</span>
+                        <h2 class="h4 fw-bold mb-1" th:text="${result.productName}"></h2>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span th:replace="~{fragments/warranty :: coverage(${result.valid},${result.daysRemaining})}"></span>
+                            <span th:if="${result.homeService}" class="dmx-war-mode-pill is-home">
+                                <span class="material-symbols-outlined">home_repair_service</span>
+                                <span>Hỗ trợ bảo hành &amp; sửa chữa tận nhà</span>
+                            </span>
+                            <span th:if="${!result.homeService and result.categoryName != null}" class="dmx-war-mode-pill is-store">
+                                <span class="material-symbols-outlined">storefront</span>
+                                <span>Tiếp nhận tại chi nhánh / TTBH Hãng</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <dl class="row g-3 mb-0">
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3" style="background: var(--color-surface-low);">
+                        <dt class="small text-secondary fw-semibold mb-1">Ngày bắt đầu</dt>
+                        <dd class="fs-5 fw-bold mb-0" th:text="${#temporals.format(result.startDate,'dd/MM/yyyy')}"></dd>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3" style="background: var(--color-surface-low);">
+                        <dt class="small text-secondary fw-semibold mb-1">Ngày hết hạn</dt>
+                        <dd class="fs-5 fw-bold text-primary mb-0" th:text="${#temporals.format(result.endDate,'dd/MM/yyyy')}"></dd>
+                    </div>
+                </div>
+            </dl>
+
+            <!-- Hướng dẫn hình thức tiếp nhận & điều phối bảo hành theo ngành hàng -->
+            <div class="dmx-war-guide mt-3" th:classappend="${result.homeService} ? ' is-home' : ' is-store'">
+                <span class="material-symbols-outlined ico" th:text="${result.homeService ? 'engineering' : 'storefront'}">engineering</span>
+                <div class="flex-grow-1">
+                    <th:block th:if="${result.valid}">
+                        <strong th:if="${result.homeService}">
+                            Hình thức áp dụng: Bảo hành &amp; sửa chữa tận nhà (cửa hàng tiếp nhận &amp; điều phối kỹ thuật viên)
+                        </strong>
+                        <p th:if="${result.homeService}">
+                            Với nhóm thiết bị lắp đặt cố định (<span th:text="${result.categoryName}"></span>), Quý khách không cần mang máy đi.
+                            Vui lòng gọi tổng đài miễn phí <a href="tel:19000000" class="fw-bold text-danger text-decoration-none">1900 0000</a> (8:00 – 21:30)
+                            — chuyên viên điều phối sẽ tiếp nhận yêu cầu và chuyển kỹ thuật viên Thế Giới Điện Máy hoặc Trạm bảo hành ủy quyền của hãng
+                            <strong th:text="${result.brandName ?: ''}"></strong> liên hệ trực tiếp hẹn lịch kiểm tra tại nhà.
+                        </p>
+
+                        <strong th:unless="${result.homeService}">
+                            Hình thức áp dụng: Tiếp nhận tại chi nhánh hoặc gửi Trung tâm bảo hành chính hãng
+                        </strong>
+                        <p th:unless="${result.homeService}">
+                            Quý khách vui lòng mang thiết bị tới chi nhánh Thế Giới Điện Máy gần nhất.
+                            Kỹ thuật viên sẽ kiểm tra, lập phiếu tiếp nhận, trực tiếp xử lý (nếu lỗi phần mềm/linh kiện cơ bản)
+                            hoặc gửi bảo hành hộ về Trung tâm bảo hành chính hãng
+                            <strong th:text="${result.brandName ?: ''}"></strong> và thông báo khi máy hoàn tất.
+                        </p>
+                    </th:block>
+
+                    <th:block th:unless="${result.valid}">
+                        <strong>Hỗ trợ dịch vụ sửa chữa sau bảo hành (có báo giá minh bạch)</strong>
+                        <p>
+                            Thiết bị đã hết thời hạn bảo hành chính hãng. Thế Giới Điện Máy vẫn nhận tiếp nhận kiểm tra,
+                            sửa chữa và thay thế linh kiện chính hãng
+                            <span th:text="${result.homeService ? 'tận nhà' : 'tại chi nhánh'}"></span>.
+                            Liên hệ <a href="tel:19000000" class="fw-bold text-danger text-decoration-none">1900 0000</a> để chuyên viên điều phối kỹ thuật viên hỗ trợ.
+                        </p>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2" th:if="${result.repairStatus!=null}">
+                <div>
+                    <span class="small fw-semibold text-secondary me-2">Tình trạng sửa chữa hiện tại:</span>
+                    <span th:replace="~{fragments/warranty :: status(${result.repairStatus})}"></span>
+                </div>
+                <a th:href="@{/warranty/track}" class="btn btn-outline-primary btn-sm fw-semibold">
+                    <span>Theo dõi chi tiết phiếu bảo hành →</span>
+                </a>
+            </div>
+
+            <!-- Lịch sử các lần bảo hành của thiết bị (Lần 1, Lần 2, ...) -->
+            <div class="mt-3 pt-3 border-top" th:if="${result.ticketHistory != null and !#lists.isEmpty(result.ticketHistory)}">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <h3 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <span class="material-symbols-outlined text-primary" style="font-size:19px">history</span>
+                        <span th:text="${'Lịch sử bảo hành thiết bị (' + #lists.size(result.ticketHistory) + ' lần)'}"></span>
+                    </h3>
+                    <a th:href="@{/warranty/track}" class="small fw-bold text-primary text-decoration-none">Xem chi tiết theo mã phiếu →</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Lần</th>
+                            <th>Ngày tiếp nhận</th>
+                            <th>Hoàn tất / Trả máy</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="t, st : ${result.ticketHistory}">
+                            <td class="fw-bold text-primary" th:text="${'Lần ' + (st.index + 1)}"></td>
+                            <td th:text="${#temporals.format(t.receivedAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${t.returnedAt != null ? #temporals.format(t.returnedAt, 'dd/MM/yyyy HH:mm') : (t.completedAt != null ? #temporals.format(t.completedAt, 'dd/MM/yyyy HH:mm') : 'Đang xử lý')}"></td>
+                            <td><span th:replace="~{fragments/warranty :: status(${t.status})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 4-Step Warranty Process Guide (Static informational policy) -->
+    <section class="mb-4">
+        <div class="text-center mb-3">
+            <span class="acct-eyebrow">Tiêu chuẩn hậu mãi Thế Giới Điện Máy</span>
+            <h2 class="h4 fw-bold mb-1">Quy trình tiếp nhận &amp; xử lý bảo hành chính hãng</h2>
+            <p class="small text-secondary mb-0">Minh bạch thời hạn bảo hành điện tử theo từng mã Serial/IMEI thiết bị.</p>
+        </div>
+        <div class="war-steps-grid">
+            <div class="war-step-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="material-symbols-outlined text-primary">qr_code_scanner</span>
+                    <span class="war-step-num">01</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">Tra cứu Serial/IMEI</h3>
+                <p class="small text-secondary mb-0">Nhập mã Serial trên tem máy hoặc hóa đơn để kiểm tra thời hạn bảo hành tức thì.</p>
+            </div>
+            <div class="war-step-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="material-symbols-outlined text-primary">support_agent</span>
+                    <span class="war-step-num">02</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">Tiếp nhận &amp; Điều phối</h3>
+                <p class="small text-secondary mb-0">Gọi 1900 0000 để chuyên viên điều phối KTV hẹn lịch tận nhà (Tivi, Tủ lạnh, Máy giặt, Máy lạnh) hoặc mang máy tới chi nhánh (Điện thoại, Laptop, Gia dụng nhỏ).</p>
+            </div>
+            <div class="war-step-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="material-symbols-outlined text-primary">build</span>
+                    <span class="war-step-num">03</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">Kiểm tra, Sửa chữa / Gửi hãng</h3>
+                <p class="small text-secondary mb-0">Kỹ thuật viên cửa hàng hoặc Trạm bảo hành ủy quyền của hãng sửa chữa bằng linh kiện chính hãng; trạng thái phiếu cập nhật theo thời gian thực.</p>
+            </div>
+            <div class="war-step-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="material-symbols-outlined text-primary">task_alt</span>
+                    <span class="war-step-num">04</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">Nghiệm thu &amp; Bàn giao</h3>
+                <p class="small text-secondary mb-0">Kiểm tra máy vận hành ổn định, nghiệm thu trực tiếp tại nhà hoặc nhận lại thiết bị tại chi nhánh khi hoàn tất.</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <a th:href="@{/warranty/track}" class="fw-bold text-primary text-decoration-none">Theo dõi phiếu bảo hành →</a>
+        <a th:href="@{/account/warranties}" class="small fw-semibold text-secondary text-decoration-none">Xem danh sách bảo hành tài khoản của tôi</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

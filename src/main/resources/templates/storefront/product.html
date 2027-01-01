@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head(${detail.product.name})}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-3 py-md-4 dmx-pdp"
+      th:with="p=${detail.product},
+               catKey=${p.categoryName != null ? #strings.toLowerCase(#strings.trim(p.categoryName)) : ''},
+               cat=${catMap != null ? catMap.get(catKey) : null},
+               inStockCount=${detail.availability == null ? 0 : #lists.size(detail.availability.?[available > 0])},
+               branchCount=${detail.availability == null ? 0 : #lists.size(detail.availability)},
+               priceText=${#numbers.formatDecimal(p.price,1,'POINT',0,'COMMA') + ' đ'}">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- BREADCRUMB: Trang chủ › Ngành hàng › Thương hiệu (link đúng bộ lọc categoryId/brandId) -->
+    <nav aria-label="breadcrumb">
+        <ol class="store-breadcrumb dmx-pdp-breadcrumb">
+            <li>
+                <a th:href="@{/}">
+                    <span class="material-symbols-outlined" style="font-size:16px">home</span>
+                    <span>Trang chủ</span>
+                </a>
+            </li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li>
+                <a th:if="${cat != null}" th:href="@{/products(categoryId=${cat.id})}" th:text="${p.categoryName}"></a>
+                <a th:unless="${cat != null}" th:href="@{/products(keyword=${p.categoryName})}" th:text="${p.categoryName}"></a>
+            </li>
+            <th:block th:if="${cat != null and navBrands != null}">
+                <th:block th:each="b : ${navBrands}" th:if="${b.name == p.brandName}">
+                    <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+                    <li><a th:href="@{/products(categoryId=${cat.id},brandId=${b.id})}"
+                           th:text="${p.categoryName + ' ' + p.brandName}"></a></li>
+                </th:block>
+            </th:block>
+        </ol>
+    </nav>
+
+    <!-- TITLE ROW -->
+    <section class="dmx-pdp-head">
+        <h1 class="dmx-pdp-title" th:text="${p.name}"></h1>
+        <div class="dmx-pdp-meta">
+            <span>Thương hiệu: <strong th:text="${p.brandName}"></strong></span>
+            <span class="dot">•</span>
+            <span>Mã SP: <strong th:text="${'NN' + p.id}"></strong></span>
+            <span class="dmx-pdp-chip ok" th:if="${inStockCount > 0}">
+                <span class="material-symbols-outlined">check_circle</span>Còn hàng
+            </span>
+            <span class="dmx-pdp-chip out" th:unless="${inStockCount > 0}">
+                <span class="material-symbols-outlined">inventory_2</span>Tạm hết hàng
+            </span>
+            <span class="dmx-pdp-chip genuine">
+                <span class="material-symbols-outlined">verified</span>Chính hãng 100%
+            </span>
+            <label class="dmnn-cmp-check dmnn-cmp-check-pdp" style="margin-left:auto">
+                <input type="checkbox"
+                       data-compare-toggle
+                       th:attr="data-id=${p.id},data-name=${p.name},data-price=${activeDeal != null ? activeDeal.salePrice : p.price},data-image=${p.imageUrl != null ? p.imageUrl : ''},data-brand=${p.brandName},data-category=${p.categoryName}">
+                <span>So sánh</span>
+            </label>
+        </div>
+    </section>
+
+    <div class="dmx-pdp-layout">
+        <!-- ============ LEFT COLUMN ============ -->
+        <div class="dmx-pdp-left">
+            <!-- Gallery (Multi-Image Carousel chuẩn Điện máy XANH) -->
+            <div class="dmx-pdp-gallery"
+                 th:with="imgs=${detail.galleryImages != null and !#lists.isEmpty(detail.galleryImages) ? detail.galleryImages : (p.imageUrl != null ? {p.imageUrl} : {})}">
+                <span class="dmx-pdp-gallery-badge">CHÍNH HÃNG</span>
+                <span class="dmx-pdp-gallery-brand" th:text="${p.brandName}"></span>
+
+                <div class="dmx-pdp-stage-wrap" th:if="${!#lists.isEmpty(imgs)}">
+                    <button th:if="${#lists.size(imgs) > 1}" type="button" class="dmx-pdp-nav prev" id="pdpPrev" aria-label="Ảnh trước">
+                        <span class="material-symbols-outlined">chevron_left</span>
+                    </button>
+
+                    <button type="button" class="dmx-pdp-gallery-stage"
+                            data-bs-toggle="modal" data-bs-target="#pdpLightbox" aria-label="Phóng to ảnh sản phẩm">
+                        <img id="pdpMainImg" th:src="${imgs[0]}" th:alt="${p.name}">
+                        <span class="dmx-pdp-zoom-hint">
+                            <span class="material-symbols-outlined">zoom_in</span>Bấm để phóng to
+                        </span>
+                    </button>
+
+                    <button th:if="${#lists.size(imgs) > 1}" type="button" class="dmx-pdp-nav next" id="pdpNext" aria-label="Ảnh tiếp theo">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
+
+                    <span th:if="${#lists.size(imgs) > 1}" class="dmx-pdp-counter" id="pdpCounter"
+                          th:text="${'1 / ' + #lists.size(imgs)}">1 / 4</span>
+                </div>
+
+                <!-- Thumbnail Strip -->
+                <div class="dmx-pdp-thumbs" id="pdpThumbs" th:if="${#lists.size(imgs) > 1}">
+                    <button type="button" class="dmx-pdp-thumb"
+                            th:each="imgUrl, st : ${imgs}"
+                            th:classappend="${st.index == 0} ? ' is-active' : ''"
+                            th:attr="data-src=${imgUrl},data-idx=${st.index}"
+                            th:aria-label="${'Xem ảnh ' + (st.index + 1)}">
+                        <img th:src="${imgUrl}" th:alt="${p.name + ' - góc ' + (st.index + 1)}" loading="lazy">
+                    </button>
+                </div>
+
+                <div th:if="${#lists.isEmpty(imgs)}" class="dmx-pdp-gallery-stage dmx-pdp-noimg">
+                    <span class="material-symbols-outlined">devices</span>
+                    <span>Chưa có ảnh sản phẩm</span>
+                </div>
+            </div>
+
+            <!-- Cam kết -->
+            <div class="dmx-pdp-card">
+                <h2 class="dmx-pdp-card-title">Thế Giới Điện Máy cam kết</h2>
+                <div class="dmx-pdp-commit-grid">
+                    <div class="dmx-pdp-commit">
+                        <span class="material-symbols-outlined">workspace_premium</span>
+                        <div><strong>Hàng chính hãng 100%</strong><small>Nguyên đai, nguyên kiện, đủ hóa đơn VAT</small></div>
+                    </div>
+                    <div class="dmx-pdp-commit">
+                        <span class="material-symbols-outlined">verified_user</span>
+                        <div>
+                            <strong th:text="${detail.warrantyMonths > 0 ? 'Bảo hành ' + detail.warrantyMonths + ' tháng' : 'Hỗ trợ kỹ thuật trọn đời'}"></strong>
+                            <small>Kích hoạt điện tử theo Serial/IMEI</small>
+                        </div>
+                    </div>
+                    <div class="dmx-pdp-commit">
+                        <span class="material-symbols-outlined">local_shipping</span>
+                        <div><strong>Giao &amp; lắp đặt tận nơi</strong><small>Hoặc nhận nhanh tại chi nhánh</small></div>
+                    </div>
+                    <div class="dmx-pdp-commit">
+                        <span class="material-symbols-outlined">published_with_changes</span>
+                        <div><strong>Đổi trả trong 7 ngày</strong><small>Nếu lỗi do nhà sản xuất</small></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Đặc điểm nổi bật (chuẩn bullet list Điện máy XANH) -->
+            <div class="dmx-pdp-card" th:if="${(detail.highlights != null and !#lists.isEmpty(detail.highlights)) or (detail.description != null and !#strings.isEmpty(detail.description))}">
+                <h2 class="dmx-pdp-card-title">Đặc điểm nổi bật</h2>
+                <ul class="dmx-pdp-highlights" th:if="${detail.highlights != null and !#lists.isEmpty(detail.highlights)}">
+                    <li th:each="h : ${detail.highlights}">
+                        <strong th:if="${h.title != null}" th:text="${h.title + ': '}"></strong><span th:text="${h.text}"></span>
+                    </li>
+                </ul>
+                <p class="preserve-lines text-secondary mb-0" style="font-size:.93rem;line-height:1.75"
+                   th:if="${detail.highlights == null or #lists.isEmpty(detail.highlights)}"
+                   th:text="${detail.description}"></p>
+            </div>
+
+            <!-- 2-Tab Card chuẩn Điện máy XANH: Thông số kỹ thuật | Thông tin sản phẩm -->
+            <div class="dmx-pdp-card dmx-pdp-info-card">
+                <div class="dmx-pdp-info-tabs" role="tablist" aria-label="Chi tiết sản phẩm">
+                    <button type="button" class="dmx-pdp-info-tab is-active" data-info-tab="specs" role="tab" aria-selected="true">
+                        Thông số kỹ thuật
+                    </button>
+                    <button type="button" class="dmx-pdp-info-tab" data-info-tab="article" role="tab" aria-selected="false">
+                        Thông tin sản phẩm
+                    </button>
+                </div>
+
+                <!-- TAB 1: THÔNG SỐ KỸ THUẬT (Accordion nhóm giống ĐMX) -->
+                <div class="dmx-pdp-tab-pane is-active" id="pdpPaneSpecs" role="tabpanel">
+                    <div class="dmx-pdp-spec-group is-open" th:each="grp : ${detail.specGroups}">
+                        <button type="button" class="dmx-pdp-spec-head" onclick="this.parentElement.classList.toggle('is-open')">
+                            <span th:text="${grp.title}">Tổng quan</span>
+                            <span class="material-symbols-outlined chev">expand_less</span>
+                        </button>
+                        <div class="dmx-pdp-spec-body">
+                            <table class="dmx-pdp-spec">
+                                <tbody>
+                                <tr th:each="row : ${grp.rows}">
+                                    <th th:text="${row.label + ':'}"></th>
+                                    <td th:text="${row.value}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm Bảo hành & Thông tin chung (luôn có) -->
+                    <div class="dmx-pdp-spec-group is-open">
+                        <button type="button" class="dmx-pdp-spec-head" onclick="this.parentElement.classList.toggle('is-open')">
+                            <span>Thông tin hãng &amp; Bảo hành</span>
+                            <span class="material-symbols-outlined chev">expand_less</span>
+                        </button>
+                        <div class="dmx-pdp-spec-body">
+                            <table class="dmx-pdp-spec">
+                                <tbody>
+                                <tr><th>Ngành hàng:</th><td th:text="${p.categoryName}"></td></tr>
+                                <tr><th>Thương hiệu:</th><td th:text="${p.brandName}"></td></tr>
+                                <tr><th>Tình trạng:</th><td>Mới 100%, nguyên đai nguyên kiện</td></tr>
+                                <tr><th>Bảo hành chính hãng:</th>
+                                    <td th:text="${detail.warrantyMonths > 0 ? detail.warrantyMonths + ' tháng' : 'Theo chính sách cửa hàng'}"></td></tr>
+                                <tr><th>Quản lý bảo hành:</th><td>Điện tử theo mã Serial / IMEI trên hóa đơn</td></tr>
+                                <tr><th>Hình thức nhận hàng:</th><td>Giao hàng &amp; lắp đặt tận nơi</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: THÔNG TIN SẢN PHẨM (Bài viết đánh giá chi tiết) -->
+                <div class="dmx-pdp-tab-pane" id="pdpPaneArticle" role="tabpanel" hidden>
+                    <div class="dmx-pdp-desc" id="pdpDesc">
+                        <h3 class="dmx-pdp-article-h" th:text="${'Đánh giá chi tiết ' + p.name}"></h3>
+                        <p class="preserve-lines mb-0"
+                           th:text="${detail.articleBody ?: (detail.description ?: 'Chưa có bài viết chi tiết cho sản phẩm này. Vui lòng gọi 1900 0000 để được tư vấn.')}"></p>
+                    </div>
+                    <button type="button" class="dmx-pdp-more" id="pdpDescMore" hidden>
+                        <span>Xem thêm</span><span class="material-symbols-outlined">expand_more</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ RIGHT COLUMN (sticky) ============ -->
+        <aside class="dmx-pdp-right">
+            <!-- Variant & Color selector (giống Điện máy XANH) -->
+            <div class="dmx-pdp-selector" th:if="${(variants != null and !#lists.isEmpty(variants)) or (colors != null and !#lists.isEmpty(colors))}">
+                <style>
+                    .dmx-pdp-selector{background:#fff;border:1px solid #e5ecf6;border-radius:16px;padding:14px 16px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+                    .dmx-pdp-sel-label{font-size:13px;font-weight:700;color:#475569;margin-bottom:6px}
+                    .dmx-pdp-sel-row{display:flex;flex-wrap:wrap;gap:8px}
+                    .dmx-pdp-var-pill{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;border-radius:10px;border:1.5px solid #dbe4f0;background:#fff;color:#1e293b;font-size:13px;font-weight:600;text-decoration:none;transition:all .15s}
+                    .dmx-pdp-var-pill:hover{border-color:#2f80ed;color:#145de1;background:#f4f8ff}
+                    .dmx-pdp-var-pill.is-active{border-color:#145de1;background:#eef5ff;color:#145de1;box-shadow:0 0 0 1px #145de1 inset}
+                    .dmx-pdp-color-btn{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1.5px solid #dbe4f0;background:#fff;color:#1e293b;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+                    .dmx-pdp-color-btn:hover{border-color:#2f80ed;background:#f4f8ff}
+                    .dmx-pdp-color-btn.is-active{border-color:#145de1;background:#eef5ff;color:#145de1}
+                    .dmx-pdp-swatch{width:16px;height:16px;border-radius:50%;border:1px solid rgba(15,23,42,.18);flex-shrink:0}
+                </style>
+                <div th:if="${variants != null and !#lists.isEmpty(variants)}">
+                    <div class="dmx-pdp-sel-label">Phiên bản</div>
+                    <div class="dmx-pdp-sel-row">
+                        <a th:each="v : ${variants}"
+                           th:href="@{/products/{id}(id=${v.productId})}"
+                           th:classappend="${v.current} ? ' is-active' : ''"
+                           class="dmx-pdp-var-pill"
+                           th:text="${v.label}">256 GB</a>
+                    </div>
+                </div>
+                <div th:if="${colors != null and !#lists.isEmpty(colors)}">
+                    <div class="dmx-pdp-sel-label">Màu sắc: <strong id="pdpColorName" th:text="${colors[0].name}" style="color:#145de1">Đen</strong></div>
+                    <div class="dmx-pdp-sel-row" id="pdpColorRow">
+                        <button type="button" class="dmx-pdp-color-btn"
+                                th:each="c, st : ${colors}"
+                                th:classappend="${st.index == 0} ? ' is-active' : ''"
+                                th:attr="data-color=${c.name}">
+                            <span class="dmx-pdp-swatch" th:style="${'background:' + c.hex}"></span>
+                            <span th:text="${c.name}">Đen</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price (Tự động hiển thị giá Flash Sale / Hot Deal thật nếu đang chạy) -->
+            <div class="dmx-pdp-price-box" th:style="${activeDeal != null ? 'border-color:#fca5a5;background:linear-gradient(180deg,#fff5f5 0%,#ffffff 100%);' : ''}">
+                <div th:if="${activeDeal != null}" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom border-danger-subtle">
+                    <span class="badge text-bg-danger px-2 py-1"
+                          th:text="${'⚡ ' + activeDeal.campaignName + ' (-' + activeDeal.discountPercent + '%)'}"></span>
+                    <span class="small fw-semibold text-danger"
+                          th:text="${'Còn ' + activeDeal.remainingQuota + '/' + activeDeal.quotaLimit + ' suất · đến ' + #temporals.format(activeDeal.endsAt,'HH:mm dd/MM')}"></span>
+                </div>
+                <div class="dmx-pdp-price-label" th:text="${activeDeal != null ? 'Giá ưu đãi Flash Sale tại Thế Giới Điện Máy' : 'Giá bán tại Thế Giới Điện Máy'}">Giá bán tại Thế Giới Điện Máy</div>
+                <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <div class="dmx-pdp-price" th:text="${activeDeal != null ? (#numbers.formatDecimal(activeDeal.salePrice,1,'POINT',0,'COMMA') + ' đ') : priceText}">1.000.000 đ</div>
+                    <div th:if="${activeDeal != null}" class="text-secondary text-decoration-line-through fw-semibold"
+                         th:text="${#numbers.formatDecimal(activeDeal.listPrice,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                </div>
+                <div class="dmx-pdp-price-note">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                    Giá đã bao gồm VAT
+                    <th:block th:if="${detail.warrantyMonths > 0}">
+                        · <span th:text="${'Bảo hành ' + detail.warrantyMonths + ' tháng'}"></span>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- Trả góp 0% tương tác (dữ liệu thật từ /products/installment-preview) -->
+            <div class="dmx-pdp-inst" id="pdpInstallmentBox" hidden
+                 th:attr="data-amount=${activeDeal != null ? activeDeal.salePrice : p.price}">
+                <style>
+                    .dmx-pdp-inst{background:linear-gradient(135deg,#f8fbff 0%,#eef5ff 100%);border:1.5px solid #cfe0fc;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+                    .dmx-pdp-inst-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+                    .dmx-pdp-inst-title{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#0f3a8c}
+                    .dmx-pdp-inst-pill{background:#145de1;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+                    .dmx-pdp-inst-tabs{display:flex;gap:6px;margin-bottom:10px}
+                    .dmx-pdp-inst-tab{flex:1;padding:7px 8px;border-radius:10px;border:1.5px solid #cbd9f0;background:#fff;color:#1e293b;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s;text-align:center}
+                    .dmx-pdp-inst-tab:hover{border-color:#2f80ed;color:#145de1}
+                    .dmx-pdp-inst-tab.is-active{border-color:#145de1;background:#145de1;color:#fff;box-shadow:0 2px 8px rgba(20,93,225,.22)}
+                    .dmx-pdp-inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fff;border:1px solid #e2ecfb;border-radius:12px;padding:10px 12px;font-size:12.5px}
+                    .dmx-pdp-inst-kv small{display:block;color:#64748b;font-size:11.5px}
+                    .dmx-pdp-inst-kv strong{color:#0f172a;font-size:13.5px}
+                    .dmx-pdp-inst-kv.is-accent strong{color:#d70018;font-size:15px}
+                    .dmx-pdp-inst-foot{margin-top:8px;font-size:11.5px;color:#475569;display:flex;align-items:center;gap:5px}
+                </style>
+                <div class="dmx-pdp-inst-head">
+                    <span class="dmx-pdp-inst-title">
+                        <span class="material-symbols-outlined" style="font-size:19px">credit_score</span>
+                        <span>Trả góp 0% lãi suất</span>
+                    </span>
+                    <span class="dmx-pdp-inst-pill" id="pdpInstMinBadge">Chỉ từ 0 ₫/tháng</span>
+                </div>
+                <div class="dmx-pdp-inst-tabs" id="pdpInstTabs" role="tablist"></div>
+                <div class="dmx-pdp-inst-grid">
+                    <div class="dmx-pdp-inst-kv"><small>Trả trước</small><strong id="pdpInstDown">0 ₫</strong></div>
+                    <div class="dmx-pdp-inst-kv is-accent"><small>Góp mỗi tháng (0%)</small><strong id="pdpInstMonthly">0 ₫</strong></div>
+                    <div class="dmx-pdp-inst-kv"><small>Khoản góp (lãi 0%)</small><strong id="pdpInstFinanced">0 ₫</strong></div>
+                    <div class="dmx-pdp-inst-kv"><small>Đơn vị hỗ trợ</small><strong id="pdpInstProvider">—</strong></div>
+                </div>
+                <div class="dmx-pdp-inst-foot">
+                    <span class="material-symbols-outlined" style="font-size:15px;color:#145de1">verified</span>
+                    <span>Chọn kỳ hạn rồi đăng ký trực tuyến. Quản trị viên duyệt hồ sơ và theo dõi lịch đóng trong mục <strong>Trả góp của tôi</strong>.</span>
+                </div>
+
+                <!-- Đăng ký mua trả góp 0% (khách đã đăng nhập) -->
+                <div class="mt-2 pt-2 border-top" sec:authorize="hasRole('CUSTOMER')">
+                    <button type="button" id="pdpInstToggleBtn" class="btn btn-outline-primary btn-sm w-100 fw-bold">
+                        <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-4px">edit_document</span>
+                        <span>Đăng ký mua trả góp 0%</span>
+                    </button>
+                    <form id="pdpInstApplyForm" th:action="@{/account/installments/apply}" method="post" class="mt-2 d-none">
+                        <input type="hidden" name="productId" th:value="${p.id}">
+                        <input type="hidden" name="planId" id="pdpInstPlanId" value="">
+                        <div class="row g-2 mb-2">
+                            <div class="col-5">
+                                <label for="pdpInstCccd" class="form-label small fw-semibold mb-1">4 số cuối CCCD <span class="text-danger">*</span></label>
+                                <input id="pdpInstCccd" name="idCardLast4" type="text" maxlength="4" pattern="\d{4}" required
+                                       class="form-control form-control-sm" placeholder="VD: 1234">
+                            </div>
+                            <div class="col-7">
+                                <label for="pdpInstNote" class="form-label small fw-semibold mb-1">Ghi chú (tùy chọn)</label>
+                                <input id="pdpInstNote" name="note" type="text" maxlength="120"
+                                       class="form-control form-control-sm" placeholder="Khung giờ gọi xác nhận...">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Gửi hồ sơ đăng ký trả góp</button>
+                    </form>
+                </div>
+
+                <!-- Nếu chưa đăng nhập: chuyển sang đăng nhập khách -->
+                <div class="mt-2 pt-2 border-top" sec:authorize="!hasRole('CUSTOMER')">
+                    <a th:href="@{/customer/login}" class="btn btn-outline-primary btn-sm w-100 fw-bold">
+                        <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-4px">login</span>
+                        <span>Đăng nhập để đăng ký mua trả góp 0%</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Promotion -->
+            <div class="dmx-pdp-promo">
+                <div class="dmx-pdp-promo-head">
+                    <span class="material-symbols-outlined">redeem</span>
+                    Khuyến mãi &amp; quyền lợi khi mua tại Thế Giới Điện Máy
+                </div>
+                <ol class="dmx-pdp-promo-list">
+                    <li>Miễn phí công lắp đặt tiêu chuẩn cho tivi, máy lạnh, máy giặt, tủ lạnh.</li>
+                    <li>Bảo hành điện tử tự động theo Serial/IMEI — không cần giữ phiếu giấy.</li>
+                    <li>Giao nhanh trong ngày tại khu vực có chi nhánh còn hàng.</li>
+                    <li>Kiểm tra sản phẩm trước khi thanh toán, đổi trả 7 ngày nếu lỗi nhà sản xuất.</li>
+                </ol>
+            </div>
+
+            <!-- Stock by branch -->
+            <div class="dmx-pdp-stock">
+                <div class="dmx-pdp-stock-head">
+                    <div>
+                        <div class="dmx-pdp-stock-title">
+                            <span class="material-symbols-outlined">inventory_2</span>Kho còn hàng
+                        </div>
+                        <div class="dmx-pdp-stock-sum">
+                            <th:block th:if="${inStockCount > 0}">Còn hàng tại
+                                <strong th:text="${inStockCount + '/' + branchCount}"></strong> chi nhánh</th:block>
+                            <th:block th:unless="${inStockCount > 0}">Hiện tạm hết hàng tại tất cả chi nhánh</th:block>
+                        </div>
+                    </div>
+                    <label class="dmx-pdp-stock-toggle" th:if="${branchCount > 0}">
+                        <input type="checkbox" id="pdpOnlyInStock"> Chỉ chi nhánh còn hàng
+                    </label>
+                </div>
+                <ul class="dmx-pdp-stock-list" id="pdpStockList" th:if="${branchCount > 0}">
+                    <li th:each="s : ${detail.availability}" th:attr="data-available=${s.available}"
+                        th:classappend="${s.available == 0} ? ' is-out' : ''">
+                        <span class="material-symbols-outlined pin">location_on</span>
+                        <span class="name" th:text="${s.branchName}"></span>
+                        <span th:if="${s.available > 5}" class="st ok">Còn hàng</span>
+                        <span th:if="${s.available > 0 and s.available <= 5}" class="st low"
+                              th:text="${'Chỉ còn ' + s.available + ' sp'}"></span>
+                        <span th:if="${s.available == 0}" class="st out">Hết hàng</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Buy form -->
+            <form th:action="@{/cart/items}" method="post" class="dmx-pdp-buy" id="pdpBuyForm">
+                <input type="hidden" name="productId" th:value="${p.id}">
+                <input type="hidden" name="color" id="pdpSelectedColor" th:value="${colors != null and !#lists.isEmpty(colors) ? colors[0].name : ''}">
+                <div class="dmx-pdp-qty-row">
+                    <label for="quantity">Số lượng</label>
+                    <div class="dmx-pdp-qty">
+                        <button type="button" data-step="-1" aria-label="Giảm số lượng">−</button>
+                        <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="1" required aria-label="Số lượng">
+                        <button type="button" data-step="1" aria-label="Tăng số lượng">+</button>
+                    </div>
+                </div>
+                <th:block th:if="${inStockCount > 0}">
+                    <button type="submit" class="dmx-pdp-buy-now">
+                        <strong>MUA NGAY</strong>
+                        <small>Giao hàng &amp; lắp đặt tận nơi</small>
+                    </button>
+                    <button type="button" class="dmx-pdp-add" id="pdpAddBtn">
+                        <span class="material-symbols-outlined">add_shopping_cart</span>
+                        <span>Thêm vào giỏ hàng</span>
+                    </button>
+                </th:block>
+                <a th:unless="${inStockCount > 0}" href="tel:19000000" class="dmx-pdp-buy-now is-contact">
+                    <strong>LIÊN HỆ ĐẶT HÀNG</strong>
+                    <small>Gọi 1900 0000 để được báo ngày có hàng</small>
+                </a>
+                <p class="dmx-pdp-buy-note">
+                    <span class="material-symbols-outlined">info</span>
+                    Giỏ hàng chưa giữ hàng; tồn kho được giữ chính thức khi bạn hoàn tất đặt đơn.
+                </p>
+            </form>
+
+            <!-- Hotline -->
+            <div class="dmx-pdp-hotline">
+                <span class="material-symbols-outlined">support_agent</span>
+                <div>
+                    Gọi đặt mua <a href="tel:19000000">1900 0000</a> <small>(8:00 – 21:30)</small><br>
+                    <a th:href="@{/warranty}" class="link">Tra cứu bảo hành theo Serial/IMEI →</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- RELATED PRODUCTS -->
+    <section class="dmx-pdp-related" th:if="${relatedProducts != null and !#lists.isEmpty(relatedProducts)}">
+        <div class="dmx-pdp-related-head">
+            <h2 th:text="${p.categoryName + ' cùng ngành hàng'}">Sản phẩm cùng ngành hàng</h2>
+            <a th:if="${cat != null}" th:href="@{/products(categoryId=${cat.id})}">
+                Xem tất cả <span class="material-symbols-outlined">chevron_right</span>
+            </a>
+        </div>
+        <div class="dmx-pdp-related-grid">
+            <article class="dmx-plp-card" th:each="r : ${relatedProducts}">
+                <div class="dmx-plp-card-top">
+                    <div class="dmx-plp-card-badges">
+                        <span class="dmx-plp-badge-promo">Chính hãng</span>
+                        <span class="dmx-plp-badge-brand" th:text="${r.brandName}"></span>
+                    </div>
+                    <a th:href="@{/products/{id}(id=${r.id})}" class="dmx-plp-card-media">
+                        <img th:if="${r.imageUrl}" th:src="${r.imageUrl}" th:alt="${r.name}" loading="lazy">
+                        <span th:unless="${r.imageUrl}" class="dmx-prod-no-img">
+                            <span class="material-symbols-outlined" style="font-size:42px">devices</span>
+                        </span>
+                    </a>
+                    <a class="dmx-plp-card-name" th:href="@{/products/{id}(id=${r.id})}" th:text="${r.name}" th:title="${r.name}"></a>
+                </div>
+                <div class="dmx-plp-card-bot">
+                    <span class="dmx-plp-price" th:text="${#numbers.formatDecimal(r.price,1,'POINT',0,'COMMA') + '₫'}"></span>
+                    <a th:href="@{/products/{id}(id=${r.id})}" class="dmx-plp-add-btn text-decoration-none">Xem chi tiết</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- LIGHTBOX -->
+    <div th:if="${p.imageUrl != null or (detail.galleryImages != null and !#lists.isEmpty(detail.galleryImages))}"
+         class="modal fade" id="pdpLightbox" tabindex="-1" aria-hidden="true" th:aria-label="${p.name}">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content dmx-pdp-lightbox">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                <button type="button" class="dmx-pdp-nav prev" id="pdpLbPrev" aria-label="Ảnh trước" hidden>
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                <img id="pdpLbImg" th:src="${p.imageUrl}" th:alt="${p.name}">
+                <button type="button" class="dmx-pdp-nav next" id="pdpLbNext" aria-label="Ảnh tiếp theo" hidden>
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+                <div class="cap" th:text="${p.name}"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="dmx-pdp-toast" id="pdpToast" role="status" aria-live="polite" hidden>
+        <span class="material-symbols-outlined icon">check_circle</span>
+        <span class="msg"></span>
+        <a th:href="@{/cart}" class="go">Xem giỏ hàng</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script>
+(function () {
+    // Album nhiều ảnh (Slider + Thumbnail + Lightbox)
+    var thumbs = Array.prototype.slice.call(document.querySelectorAll('#pdpThumbs .dmx-pdp-thumb'));
+    var mainImg = document.getElementById('pdpMainImg');
+    var lbImg = document.getElementById('pdpLbImg');
+    var counter = document.getElementById('pdpCounter');
+    var lbPrev = document.getElementById('pdpLbPrev'), lbNext = document.getElementById('pdpLbNext');
+    if (thumbs.length > 1 && mainImg) {
+        var cur = 0;
+        if (lbPrev) lbPrev.hidden = false;
+        if (lbNext) lbNext.hidden = false;
+        function go(idx) {
+            cur = (idx + thumbs.length) % thumbs.length;
+            var src = thumbs[cur].dataset.src;
+            mainImg.src = src;
+            if (lbImg) lbImg.src = src;
+            if (counter) counter.textContent = (cur + 1) + ' / ' + thumbs.length;
+            thumbs.forEach(function (t, i) { t.classList.toggle('is-active', i === cur); });
+            thumbs[cur].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+        thumbs.forEach(function (t, i) { t.addEventListener('click', function () { go(i); }); });
+        var prevBtn = document.getElementById('pdpPrev'), nextBtn = document.getElementById('pdpNext');
+        if (prevBtn) prevBtn.addEventListener('click', function () { go(cur - 1); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { go(cur + 1); });
+        if (lbPrev) lbPrev.addEventListener('click', function () { go(cur - 1); });
+        if (lbNext) lbNext.addEventListener('click', function () { go(cur + 1); });
+    }
+
+    // Số lượng
+    var qty = document.getElementById('quantity');
+    document.querySelectorAll('.dmx-pdp-qty [data-step]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var v = (parseInt(qty.value, 10) || 1) + parseInt(b.dataset.step, 10);
+            qty.value = Math.min(20, Math.max(1, v));
+        });
+    });
+
+    // Lọc chi nhánh còn hàng
+    var only = document.getElementById('pdpOnlyInStock');
+    var list = document.getElementById('pdpStockList');
+    if (only && list) only.addEventListener('change', function () { list.classList.toggle('only-in', only.checked); });
+
+    // Chuyển tab Thông số kỹ thuật | Thông tin sản phẩm (chuẩn Điện máy XANH)
+    var infoTabs = document.querySelectorAll('[data-info-tab]');
+    var paneSpecs = document.getElementById('pdpPaneSpecs');
+    var paneArticle = document.getElementById('pdpPaneArticle');
+    infoTabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = btn.dataset.infoTab;
+            infoTabs.forEach(function (b) {
+                var active = b === btn;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            if (paneSpecs) paneSpecs.hidden = (target !== 'specs');
+            if (paneArticle) paneArticle.hidden = (target !== 'article');
+        });
+    });
+
+    // Xem thêm mô tả
+    var desc = document.getElementById('pdpDesc'), more = document.getElementById('pdpDescMore');
+    if (desc && more && desc.scrollHeight > 260) {
+        desc.classList.add('is-clamped');
+        more.hidden = false;
+        more.addEventListener('click', function () {
+            var open = desc.classList.toggle('is-open');
+            more.querySelector('span').textContent = open ? 'Thu gọn' : 'Xem thêm';
+            more.querySelector('.material-symbols-outlined').textContent = open ? 'expand_less' : 'expand_more';
+        });
+    }
+
+    // Chọn màu sắc (cập nhật input hidden vào form Mua ngay / Thêm vào giỏ)
+    var colorBtns = document.querySelectorAll('#pdpColorRow .dmx-pdp-color-btn');
+    var colorInput = document.getElementById('pdpSelectedColor');
+    var colorLabel = document.getElementById('pdpColorName');
+    colorBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            colorBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            var chosen = btn.getAttribute('data-color') || '';
+            if (colorInput) colorInput.value = chosen;
+            if (colorLabel) colorLabel.textContent = chosen;
+        });
+    });
+
+    // Thêm vào giỏ mà vẫn ở lại trang (POST đúng form + CSRF; lỗi nghiệp vụ đọc từ trang giỏ trả về)
+    var form = document.getElementById('pdpBuyForm'), add = document.getElementById('pdpAddBtn');
+    var toast = document.getElementById('pdpToast'), timer;
+    function showToast(ok, text) {
+        toast.hidden = false;
+        toast.classList.toggle('is-error', !ok);
+        toast.querySelector('.icon').textContent = ok ? 'check_circle' : 'error';
+        toast.querySelector('.msg').textContent = text;
+        toast.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.classList.remove('show'); }, 3500);
+    }
+    if (form && add) add.addEventListener('click', function () {
+        if (!form.reportValidity()) return;
+        add.disabled = true;
+        fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var err = doc.querySelector('.alert-danger');
+                if (err) { showToast(false, err.textContent.trim()); return; }
+                var badge = doc.querySelector('.store-cart-badge');
+                if (badge) document.querySelectorAll('.store-cart-badge').forEach(function (b) { b.textContent = badge.textContent; });
+                showToast(true, 'Đã thêm ' + qty.value + ' sản phẩm vào giỏ hàng');
+            })
+            .catch(function () { form.submit(); })
+            .finally(function () { add.disabled = false; });
+    });
+
+    // Tải bảng tính Trả góp 0% từ API /products/installment-preview
+    var instBox = document.getElementById('pdpInstallmentBox');
+    if (instBox) {
+        var amount = instBox.getAttribute('data-amount');
+        var fmtVnd = function (v) { return Math.round(Number(v || 0)).toLocaleString('vi-VN') + ' ₫'; };
+        if (amount && Number(amount) > 0) {
+            fetch('/products/installment-preview?amount=' + encodeURIComponent(amount), { credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (plans) {
+                    if (!Array.isArray(plans) || plans.length === 0) return;
+                    var minMonthly = plans.reduce(function (m, p) { return Math.min(m, Number(p.monthlyAmount || 0)); }, Infinity);
+                    var minBadge = document.getElementById('pdpInstMinBadge');
+                    if (minBadge && isFinite(minMonthly)) minBadge.textContent = 'Chỉ từ ' + fmtVnd(minMonthly) + '/tháng';
+                    var tabs = document.getElementById('pdpInstTabs');
+                    var planIdInput = document.getElementById('pdpInstPlanId');
+                    var toggleBtn = document.getElementById('pdpInstToggleBtn');
+                    var applyForm = document.getElementById('pdpInstApplyForm');
+                    if (toggleBtn && applyForm) {
+                        toggleBtn.addEventListener('click', function () {
+                            applyForm.classList.toggle('d-none');
+                        });
+                    }
+                    var renderPlan = function (p, activeIdx) {
+                        Array.from(tabs.children).forEach(function (b, idx) { b.classList.toggle('is-active', idx === activeIdx); });
+                        document.getElementById('pdpInstDown').textContent = fmtVnd(p.minDownPayment);
+                        document.getElementById('pdpInstMonthly').textContent = fmtVnd(p.monthlyAmount) + '/tháng';
+                        document.getElementById('pdpInstFinanced').textContent = fmtVnd(p.totalPayable);
+                        document.getElementById('pdpInstProvider').textContent = p.providerName || 'Thẻ tín dụng / CTTC';
+                        if (planIdInput && p.planId != null) planIdInput.value = p.planId;
+                    };
+                    plans.forEach(function (p, idx) {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'dmx-pdp-inst-tab' + (idx === 0 ? ' is-active' : '');
+                        btn.textContent = p.termMonths + ' tháng';
+                        btn.addEventListener('click', function () { renderPlan(p, idx); });
+                        tabs.appendChild(btn);
+                    });
+                    renderPlan(plans[0], 0);
+                    instBox.hidden = false;
+                })
+                .catch(function () {});
+        }
+    }
+})();
+</script>
+</body>
+</html>

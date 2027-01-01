@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Bảo hành của tôi')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/account}">Tài khoản</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active">Bảo hành của tôi</span>
+    </nav>
+
+    <div class="acct-layout">
+        <aside th:replace="~{fragments/storefront :: accountSidebar('warranties')}"></aside>
+
+        <div class="acct-main">
+            <section class="acct-header-card mb-3">
+                <div class="acct-header-top">
+                    <div>
+                        <h1 class="acct-page-title mb-1">Bảo hành của tôi</h1>
+                        <p class="acct-page-sub mb-0">Quản lý thiết bị đã mua trực tuyến, kiểm tra thời hạn bảo hành điện tử và theo dõi phiếu sửa chữa.</p>
+                    </div>
+                    <div class="acct-quick-links">
+                        <a th:href="@{/warranty/track}" class="btn btn-outline-primary btn-sm acct-quick-btn">
+                            <span class="material-symbols-outlined" style="font-size:17px">assignment</span>
+                            <span>Theo dõi phiếu bảo hành</span>
+                        </a>
+                        <a th:href="@{/warranty}" class="btn btn-primary btn-sm acct-quick-btn">
+                            <span class="material-symbols-outlined" style="font-size:17px">search</span>
+                            <span>Tra cứu bảo hành</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="war-info-strip mt-3">
+                    <span class="material-symbols-outlined text-primary" style="font-size:18px">info</span>
+                    <span>Máy mua tại cửa hàng vui lòng tra cứu bằng Serial ở trang <a th:href="@{/warranty}" class="fw-bold text-primary">Tra cứu bảo hành</a>.</span>
+                </div>
+            </section>
+
+            <!-- Empty State -->
+            <section class="acct-section-card text-center py-5" th:if="${profiles.empty}">
+                <div class="acct-empty-icon mx-auto mb-3">
+                    <span class="material-symbols-outlined" style="font-size:36px">verified_user</span>
+                </div>
+                <h2 class="h5 fw-bold mb-2">Bạn chưa có hồ sơ bảo hành từ đơn hàng online.</h2>
+                <p class="text-secondary small mb-4">Hồ sơ bảo hành điện tử sẽ tự động hiển thị tại đây khi đơn hàng trực tuyến của bạn được xuất kho kèm mã Serial/IMEI.</p>
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a th:href="@{/warranty}" class="btn btn-primary">
+                        <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">qr_code_scanner</span>
+                        <span>Tra cứu theo Serial/IMEI</span>
+                    </a>
+                    <a th:href="@{/products}" class="btn btn-outline-primary">Khám phá sản phẩm</a>
+                </div>
+            </section>
+
+            <!-- Warranty Profile Cards -->
+            <div th:if="${not profiles.empty}" class="war-profile-list">
+                <article class="war-profile-card" th:each="profile : ${profiles}">
+                    <div class="war-profile-head">
+                        <div class="war-profile-title-wrap">
+                            <div class="war-device-icon">
+                                <span class="material-symbols-outlined">devices</span>
+                            </div>
+                            <div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <th:block th:if="${profile.warranty.status=='ACTIVE'}">
+                                        <span th:replace="~{fragments/warranty :: coverage(${profile.warranty.valid},${profile.warranty.daysRemaining})}"></span>
+                                    </th:block>
+                                    <span th:if="${profile.warranty.status=='VOIDED'}" class="badge text-bg-secondary">Hồ sơ đã vô hiệu</span>
+                                </div>
+                                <h2 class="war-profile-name" th:text="${profile.warranty.productName}"></h2>
+                                <div class="war-profile-meta">
+                                    <span>Serial: <strong class="font-monospace" th:text="${profile.warranty.serialNo}"></strong></span>
+                                    <span>•</span>
+                                    <span>Hóa đơn: <span class="fw-semibold" th:text="${profile.warranty.invoiceCode}"></span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="war-period-box">
+                            <span class="war-period-label">Thời hạn bảo hành</span>
+                            <span class="war-period-dates" th:text="${#temporals.format(profile.warranty.startDate,'dd/MM/yyyy')+' – '+#temporals.format(profile.warranty.endDate,'dd/MM/yyyy')}"></span>
+                        </div>
+                    </div>
+
+                    <!-- Tickets Section -->
+                    <div class="war-tickets-wrap">
+                        <details class="war-ticket-details" th:each="ticket : ${profile.tickets}" open>
+                            <summary class="war-ticket-summary">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <span class="material-symbols-outlined text-primary" style="font-size:18px">build</span>
+                                    <strong th:text="${ticket.code}"></strong>
+                                </span>
+                                <span th:replace="~{fragments/warranty :: status(${ticket.tracking.status})}"></span>
+                            </summary>
+                            <div class="war-ticket-body">
+                                <div th:replace="~{fragments/warranty :: timeline(${ticket.tracking.timeline})}"></div>
+                            </div>
+                        </details>
+                        <p th:if="${profile.tickets.empty}" class="small text-secondary mb-0 d-flex align-items-center gap-1">
+                            <span class="material-symbols-outlined" style="font-size:16px">check_circle</span>
+                            <span>Chưa có phiếu bảo hành.</span>
+                        </p>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Royal Support CTA Banner -->
+            <section class="war-cta-banner mt-4">
+                <div>
+                    <div class="fw-bold fs-5 mb-1">Bạn cần hỗ trợ kỹ thuật hoặc bảo hành thiết bị?</div>
+                    <div class="small opacity-75">Đội ngũ kỹ thuật viên Thế Giới Điện Máy sẵn sàng tiếp nhận và hỗ trợ tra cứu bảo hành chính hãng.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="tel:19000000" class="btn btn-light text-primary fw-bold px-3">
+                        <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">call</span>
+                        <span>1900 0000 (Miễn phí)</span>
+                    </a>
+                    <a th:href="@{/warranty/track}" class="btn btn-outline-light fw-semibold px-3">Theo dõi phiếu</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

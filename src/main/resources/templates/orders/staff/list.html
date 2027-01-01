@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Đơn online')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Đơn hàng Online</span>
+    </nav>
+
+    <!-- Header (Stitch b2880fd6bf0b47c6a2d642f0e5b020b0) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Đơn online</h1>
+                <span class="erp-m-pill" th:text="${'Tìm thấy ' + result.totalElements + ' đơn'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Ưu tiên đơn sắp hết hạn giữ hàng. Chi nhánh được kiểm tra lại ở service theo đúng vai trò.</p>
+        </div>
+    </header>
+
+    <!-- Filter Bar -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/staff/orders}" class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6" th:if="${!branches.empty}">
+                <label class="erp-m-label" for="branchId">Chi nhánh</label>
+                <select id="branchId" name="branchId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id==branchId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="status" class="erp-m-label">Trạng thái</label>
+                <select id="status" name="status" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="s : ${T(com.dienmay.orders.entity.OrderStatus).values()}" th:value="${s}" th:text="${s.label}" th:selected="${s==status}"></option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="from" class="erp-m-label">Từ ngày</label>
+                <input id="from" name="from" type="date" class="form-control erp-m-input" th:value="${from}">
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="to" class="erp-m-label">Đến ngày</label>
+                <input id="to" name="to" type="date" class="form-control erp-m-input" th:value="${to}">
+            </div>
+            <div class="col-lg-4 col-md-5">
+                <label for="code" class="erp-m-label">Mã đơn</label>
+                <input id="code" name="code" class="form-control erp-m-input" th:value="${code}" maxlength="50" placeholder="DH-...">
+            </div>
+            <div class="col-lg-4 col-md-5">
+                <label for="phone" class="erp-m-label">Số điện thoại</label>
+                <input id="phone" name="phone" class="form-control erp-m-input" th:value="${phone}" maxlength="20" placeholder="090...">
+            </div>
+            <div class="col-lg-4 col-md-2 d-flex gap-2">
+                <button class="btn btn-primary fw-semibold px-4" type="submit">Lọc</button>
+                <a th:href="@{/staff/orders}" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Chi nhánh</th>
+                    <th>Ngày đặt</th>
+                    <th>Trạng thái</th>
+                    <th>Hạn giữ hàng</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${result.content}">
+                    <td>
+                        <a class="erp-m-code-badge text-decoration-none" th:href="@{/staff/orders/{id}(id=${o.id})}" th:text="${o.code}"></a>
+                    </td>
+                    <td class="fw-semibold" th:text="${o.branchName}"></td>
+                    <td class="text-secondary text-nowrap" th:text="${#temporals.format(o.createdAt,'dd/MM/yyyy HH:mm')}"></td>
+                    <td>
+                        <span th:replace="~{fragments/order-status :: status(${o.status})}"></span>
+                    </td>
+                    <td class="small text-secondary text-nowrap"
+                        th:text="${o.expiresAt==null?'Không tự hết hạn':#temporals.format(o.expiresAt,'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="text-end fw-bold text-danger text-nowrap"
+                        th:text="${#numbers.formatDecimal(o.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/staff/orders/{id}(id=${o.id})}">Xử lý</a>
+                    </td>
+                </tr>
+                <tr th:if="${result.empty}">
+                    <td colspan="7" class="text-center text-secondary py-5">Không có đơn phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${result.empty}" class="erp-m-mobile-item text-center text-secondary py-4">Không có đơn phù hợp.</div>
+        <article class="erp-m-mobile-item" th:each="o : ${result.content}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <a class="erp-m-code-badge text-decoration-none" th:href="@{/staff/orders/{id}(id=${o.id})}" th:text="${o.code}"></a>
+                <span th:replace="~{fragments/order-status :: status(${o.status})}"></span>
+            </div>
+            <div class="small fw-semibold mb-1" th:text="${o.branchName}"></div>
+            <div class="small text-secondary mb-1" th:text="${'Ngày đặt: ' + #temporals.format(o.createdAt,'dd/MM/yyyy HH:mm')}"></div>
+            <div class="small text-secondary mb-2" th:text="${'Hạn giữ: ' + (o.expiresAt==null?'Không tự hết hạn':#temporals.format(o.expiresAt,'dd/MM/yyyy HH:mm'))}"></div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <strong class="text-danger" th:text="${#numbers.formatDecimal(o.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></strong>
+                <a class="btn btn-sm btn-primary" th:href="@{/staff/orders/{id}(id=${o.id})}">Xử lý</a>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pagination -->
+    <nav th:if="${result.totalPages>1}" aria-label="Phân trang đơn online">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" th:if="${result.hasPrevious()}">
+                <a class="page-link" th:href="@{/staff/orders(page=${result.number-1},branchId=${branchId},status=${status},from=${from},to=${to},code=${code},phone=${phone})}">Trước</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${(result.number+1)+' / '+result.totalPages}"></span>
+            </li>
+            <li class="page-item" th:if="${result.hasNext()}">
+                <a class="page-link" th:href="@{/staff/orders(page=${result.number+1},branchId=${branchId},status=${status},from=${from},to=${to},code=${code},phone=${phone})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Phiếu nhập kho')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Phiếu nhập kho</span>
+    </nav>
+
+    <!-- Header (Stitch 3320a585c0e1415e94864c831848e017) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Phiếu nhập kho</h1>
+                <span class="erp-m-pill" th:text="${'Tổng: ' + receipts.totalElements + ' phiếu'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Mở “Kiểm hàng &amp; ký” trên phiếu nháp để bổ sung tệp, ký xác nhận và hoàn tất nhập kho.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/inventory/receipts/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>
+                <span>Lập phiếu nhập</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Filter Bar -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/inventory/receipts}" class="row g-3 align-items-end">
+            <div th:if="${isAdmin}" class="col-lg-3 col-md-6">
+                <label class="erp-m-label" for="branchId">Chi nhánh</label>
+                <select id="branchId" name="branchId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == branchId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="erp-m-label" for="supplierId">Nhà cung cấp</label>
+                <select id="supplierId" name="supplierId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}" th:selected="${s.id == supplierId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="erp-m-label" for="status">Trạng thái</label>
+                <select id="status" name="status" class="form-select erp-m-select">
+                    <option value="" th:selected="${status == null || status == ''}">Tất cả</option>
+                    <option value="DRAFT" th:selected="${status == 'DRAFT'}">Nháp</option>
+                    <option value="COMPLETED" th:selected="${status == 'COMPLETED'}">Đã hoàn tất</option>
+                    <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="erp-m-label" for="from">Từ ngày</label>
+                <input id="from" type="date" name="from" th:value="${from}" class="form-control erp-m-input">
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="erp-m-label" for="to">Đến ngày</label>
+                <input id="to" type="date" name="to" th:value="${to}" class="form-control erp-m-input">
+            </div>
+            <div class="col-lg-2 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill fw-semibold">Lọc</button>
+                <a th:href="@{/inventory/receipts}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Desktop Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Trạng thái</th>
+                    <th>Chi nhánh</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Người nhập</th>
+                    <th>Ngày nhập</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${receipts.content}">
+                    <td><a class="erp-m-code-badge text-decoration-none" th:href="@{/inventory/receipts/{id}(id=${r.id})}" th:text="${r.code}"></a></td>
+                    <td>
+                        <span th:if="${r.status == 'COMPLETED'}" class="erp-m-status erp-m-status-active">Đã hoàn tất</span>
+                        <span th:if="${r.status == 'DRAFT'}" class="badge text-bg-warning">Nháp</span>
+                        <span th:if="${r.status == 'CANCELLED'}" class="badge text-bg-secondary">Đã hủy</span>
+                    </td>
+                    <td class="fw-semibold" th:text="${r.branchName}"></td>
+                    <td th:text="${r.supplierName}"></td>
+                    <td class="text-secondary" th:text="${r.createdByName}"></td>
+                    <td class="text-secondary text-nowrap" th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="text-end text-nowrap">
+                        <a th:if="${r.status == 'DRAFT'}" class="btn btn-sm btn-warning fw-semibold me-1" th:href="@{/inventory/receipts/{id}/edit(id=${r.id})}">Tiếp tục sửa</a>
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/inventory/receipts/{id}(id=${r.id})}" th:text="${r.status == 'DRAFT' ? 'Kiểm hàng & ký' : 'Chi tiết'}">Chi tiết</a>
+                    </td>
+                </tr>
+                <tr th:if="${receipts.empty}">
+                    <td colspan="7" class="text-center text-secondary py-5">Không có phiếu phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Cards -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${receipts.empty}" class="erp-m-mobile-item text-center text-secondary py-4">Không có phiếu phù hợp.</div>
+        <article class="erp-m-mobile-item" th:each="r : ${receipts.content}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <a class="erp-m-code-badge text-decoration-none" th:href="@{/inventory/receipts/{id}(id=${r.id})}" th:text="${r.code}"></a>
+                    <span th:if="${r.status == 'DRAFT'}" class="badge text-bg-warning ms-1">Nháp</span>
+                    <span th:if="${r.status == 'CANCELLED'}" class="badge text-bg-secondary ms-1">Đã hủy</span>
+                </div>
+                <span class="small text-secondary" th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}"></span>
+            </div>
+            <div class="fw-bold mb-1" th:text="${r.supplierName}"></div>
+            <div class="small text-secondary mb-2" th:text="${r.branchName + ' · ' + r.createdByName}"></div>
+            <div class="d-flex gap-2">
+                <a th:if="${r.status == 'DRAFT'}" class="btn btn-sm btn-warning fw-semibold flex-fill" th:href="@{/inventory/receipts/{id}/edit(id=${r.id})}">Tiếp tục sửa</a>
+                <a class="btn btn-sm btn-outline-primary flex-fill" th:href="@{/inventory/receipts/{id}(id=${r.id})}" th:text="${r.status == 'DRAFT' ? 'Kiểm hàng & ký' : 'Xem chi tiết'}">Xem chi tiết</a>
+            </div>
+        </article>
+    </section>
+
+    <nav th:if="${receipts.totalPages > 1}" aria-label="Phân trang phiếu nhập">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" th:if="${receipts.hasPrevious()}">
+                <a class="page-link" th:href="@{/inventory/receipts(page=${receipts.number-1},branchId=${branchId},supplierId=${supplierId},status=${status},from=${from},to=${to})}">Trước</a>
+            </li>
+            <li class="page-item disabled"><span class="page-link" th:text="${'Trang ' + (receipts.number+1) + '/' + receipts.totalPages}"></span></li>
+            <li class="page-item" th:if="${receipts.hasNext()}">
+                <a class="page-link" th:href="@{/inventory/receipts(page=${receipts.number+1},branchId=${branchId},supplierId=${supplierId},status=${status},from=${from},to=${to})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+</body>
+</html>

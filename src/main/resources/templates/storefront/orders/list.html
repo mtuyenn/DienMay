@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Đơn hàng của tôi')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/account}">Tài khoản</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active">Đơn hàng của tôi</span>
+    </nav>
+
+    <div class="acct-layout">
+        <aside th:replace="~{fragments/storefront :: accountSidebar('orders')}"></aside>
+
+        <div class="acct-main">
+            <section class="acct-header-card mb-3">
+                <div class="acct-header-top">
+                    <div>
+                        <h1 class="acct-page-title mb-1">Đơn hàng của tôi</h1>
+                        <p class="acct-page-sub mb-0">Theo dõi tiến độ xử lý, giao nhận và trạng thái thanh toán các đơn hàng trực tuyến.</p>
+                    </div>
+                    <a th:href="@{/warranty}" class="btn btn-outline-primary btn-sm acct-quick-btn">
+                        <span class="material-symbols-outlined" style="font-size:17px">qr_code_scanner</span>
+                        <span>Tra cứu Serial / IMEI</span>
+                    </a>
+                </div>
+
+                <!-- Quick Status Filter Pills -->
+                <div class="ord-status-pills mt-3">
+                    <a class="ord-status-pill" th:href="@{/account/orders}" th:classappend="${status == null} ? ' active' : ''">Tất cả</a>
+                    <a class="ord-status-pill" th:each="s : ${T(com.dienmay.orders.entity.OrderStatus).values()}" th:href="@{/account/orders(status=${s})}" th:text="${s.label}" th:classappend="${s == status} ? ' active' : ''"></a>
+                </div>
+
+                <!-- Native Select Filter Form (Preserves exact Backend query binding) -->
+                <form th:action="@{/account/orders}" method="get" class="ord-filter-form mt-3">
+                    <label for="orderStatusFilter" class="form-label mb-0 fw-semibold small text-nowrap">Trạng thái</label>
+                    <select id="orderStatusFilter" name="status" class="form-select form-select-sm ord-filter-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option th:each="s : ${T(com.dienmay.orders.entity.OrderStatus).values()}" th:value="${s}" th:selected="${s==status}" th:text="${s.label}"></option>
+                    </select>
+                    <button class="btn btn-primary btn-sm px-3" type="submit">Lọc</button>
+                </form>
+            </section>
+
+            <!-- Empty State -->
+            <section th:if="${orders.empty}" class="acct-section-card text-center py-5">
+                <div class="acct-empty-icon mx-auto mb-3">
+                    <span class="material-symbols-outlined" style="font-size:36px">receipt_long</span>
+                </div>
+                <h2 class="h5 fw-bold mb-2">Chưa có đơn hàng.</h2>
+                <p class="text-secondary small mb-4">Bạn chưa có đơn hàng nào khớp với bộ lọc hiện tại. Hãy khám phá các sản phẩm điện máy chính hãng tại Thế Giới Điện Máy.</p>
+                <a th:href="@{/products}" class="btn btn-primary">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-3px">shopping_bag</span>
+                    <span>Khám phá sản phẩm</span>
+                </a>
+            </section>
+
+            <!-- Order Cards List -->
+            <div th:if="${not orders.empty}" class="ord-card-list">
+                <article class="ord-item-card" th:each="order : ${orders}">
+                    <div class="ord-item-head">
+                        <div class="ord-item-meta">
+                            <a class="ord-item-code" th:href="@{/orders/{code}(code=${order.code})}">
+                                <span class="material-symbols-outlined" style="font-size:18px">local_shipping</span>
+                                <span th:text="${order.code}"></span>
+                            </a>
+                            <span class="ord-meta-sep">•</span>
+                            <span class="ord-meta-text">
+                                <span class="material-symbols-outlined" style="font-size:15px">schedule</span>
+                                <span th:text="${#temporals.format(order.createdAt,'dd/MM/yyyy HH:mm')}"></span>
+                            </span>
+                            <span class="ord-meta-sep d-none d-sm-inline">•</span>
+                            <span class="ord-meta-text">
+                                <span class="material-symbols-outlined" style="font-size:15px">store</span>
+                                <span th:text="${order.branchName}"></span>
+                            </span>
+                        </div>
+                        <div>
+                            <span th:replace="~{storefront/orders/fragments :: status(${order.status})}"></span>
+                        </div>
+                    </div>
+
+                    <div class="ord-item-foot">
+                        <div class="ord-total-wrap">
+                            <span class="ord-total-label">Tổng thanh toán:</span>
+                            <strong class="ord-total-value" th:text="${#numbers.formatDecimal(order.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></strong>
+                        </div>
+                        <div class="ord-item-actions">
+                            <a th:if="${order.status.name()=='PENDING_PAYMENT'}" th:href="@{/checkout/pay/{code}(code=${order.code})}" class="btn btn-danger btn-sm fw-semibold">
+                                <span class="material-symbols-outlined me-1" style="font-size:16px;vertical-align:-3px">payments</span>
+                                <span>Thanh toán ngay</span>
+                            </a>
+                            <a th:href="@{/orders/{code}(code=${order.code})}" class="btn btn-primary btn-sm fw-semibold">
+                                <span>Xem chi tiết đơn hàng</span>
+                                <span class="material-symbols-outlined ms-1" style="font-size:16px;vertical-align:-3px">arrow_forward</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Pagination -->
+            <nav class="b2-pagination mt-4" th:if="${result.totalPages>1}" aria-label="Phân trang đơn hàng">
+                <a class="b2-page-btn" th:if="${result.hasPrevious()}" th:href="@{/account/orders(page=${result.number-1},status=${status})}">
+                    <span class="material-symbols-outlined" style="font-size:18px">chevron_left</span>
+                    <span>Trước</span>
+                </a>
+                <span class="b2-page-info" th:text="${'Trang '+(result.number+1)+' / '+result.totalPages}"></span>
+                <a class="b2-page-btn" th:if="${result.hasNext()}" th:href="@{/account/orders(page=${result.number+1},status=${status})}">
+                    <span>Sau</span>
+                    <span class="material-symbols-outlined" style="font-size:18px">chevron_right</span>
+                </a>
+            </nav>
+
+            <!-- Support Banner -->
+            <section class="acct-help-banner mt-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="acct-help-icon">
+                        <span class="material-symbols-outlined">support_agent</span>
+                    </div>
+                    <div>
+                        <div class="fw-bold">Bạn cần hỗ trợ về đơn hàng hoặc chính sách bảo hành?</div>
+                        <div class="small text-secondary">Đội ngũ kỹ thuật viên và CSKH Thế Giới Điện Máy luôn sẵn sàng hỗ trợ bạn.</div>
+                    </div>
+                </div>
+                <a href="tel:19000000" class="btn btn-primary btn-sm fw-bold px-3">
+                    <span class="material-symbols-outlined me-1" style="font-size:16px;vertical-align:-3px">call</span>
+                    <span>1900 0000 (8:00 - 21:30)</span>
+                </a>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

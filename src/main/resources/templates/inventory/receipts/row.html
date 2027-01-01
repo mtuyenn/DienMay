@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="row(line,index)" class="receipt-line card card-body mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+        <h2 class="h6 mb-0 row-label" th:text="${'Dòng ' + (index+1)}"></h2>
+        <div class="d-flex align-items-center gap-2">
+            <button th:if="${isAdmin}" type="button" class="edit-product-btn btn btn-sm btn-outline-secondary" disabled>Sửa SP</button>
+            <button type="button" class="remove-line btn btn-sm btn-outline-danger">Xóa dòng</button>
+        </div>
+    </div>
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-lg-5">
+            <label class="form-label">Sản phẩm ACTIVE *</label>
+            <input type="search" class="form-control form-control-sm mb-1 product-filter" placeholder="Tìm nhanh theo SKU hoặc tên sản phẩm..." autocomplete="off" aria-label="Tìm nhanh sản phẩm">
+            <select data-field="productId" class="form-select product-select" th:name="${'lines['+index+'].productId'}" required>
+                <option value="">-- Chọn sản phẩm --</option>
+                <option th:each="p : ${products}"
+                        th:value="${p.id}"
+                        th:text="${p.sku + ' — ' + p.name}"
+                        th:attr="data-serial=${p.tracksSerial},data-type=${p.serialType}"
+                        th:selected="${p.id == line.productId}"></option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-lg-3">
+            <label class="form-label">Đơn giá nhập (đ) *</label>
+            <input data-field="unitCost" type="number" min="0" step="0.01" th:name="${'lines['+index+'].unitCost'}" th:value="${line.unitCost}" class="form-control unit-cost-input" required>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2 quantity-group">
+            <label class="form-label">Số lượng *</label>
+            <input data-field="quantity" type="number" min="1" step="1" th:name="${'lines['+index+'].quantity'}" th:value="${line.quantity}" class="form-control qty-input">
+        </div>
+        <div class="col-6 col-md-4 col-lg-2 serial-qty-group" hidden>
+            <label class="form-label">Số lượng nhập (tự tính)</label>
+            <input type="text" class="form-control bg-light fw-bold text-center serial-auto-qty" value="0" readonly aria-label="Số lượng nhập tự tính">
+        </div>
+        <div class="col-12 col-md-4 col-lg-2">
+            <label class="form-label d-block text-md-end">Thành tiền</label>
+            <div class="form-control-plaintext fw-bold text-md-end text-primary text-nowrap line-total">0 đ</div>
+        </div>
+        <div class="col-12 serial-group">
+            <label class="form-label">Danh sách Serial *</label>
+            <textarea data-field="serialText" th:name="${'lines['+index+'].serialText'}" th:text="${line.serialText}" rows="4" class="form-control serial-textarea" placeholder="Mỗi dòng một Serial hoặc ngăn bằng dấu phẩy"></textarea>
+            <div class="form-text serial-help">Tối đa 500 Serial/dòng. Số lượng tự tính theo Serial hợp lệ.</div>
+            <div class="d-flex flex-wrap gap-2 mt-2 small serial-stats" aria-live="polite">
+                <span class="badge text-bg-light border text-dark">Đã nhập: <strong class="stat-total">0</strong></span>
+                <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">Hợp lệ: <strong class="stat-valid">0</strong></span>
+                <span class="badge text-bg-danger-subtle text-danger-emphasis border border-danger-subtle">Không hợp lệ: <strong class="stat-invalid">0</strong></span>
+                <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">Trùng trong phiếu: <strong class="stat-dup">0</strong></span>
+            </div>
+            <div class="alert alert-danger py-2 px-3 small mt-2 mb-0 serial-warning" role="status" aria-live="polite" hidden></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

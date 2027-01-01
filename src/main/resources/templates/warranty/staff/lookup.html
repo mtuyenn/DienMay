@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tra cứu bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container-fluid px-3 px-lg-4 py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <header class="erp-m-header">
+        <div>
+            <nav class="erp-m-breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/staff}">Bảng điều khiển</a>
+                <span>/</span>
+                <a th:href="@{/staff/warranty/tickets}">Phiếu bảo hành</a>
+                <span>/</span>
+                <span aria-current="page">Tra cứu bảo hành</span>
+            </nav>
+            <h1 class="erp-m-title">Tra cứu bảo hành</h1>
+            <p class="erp-m-subtitle">Chỉ đọc xuyên chi nhánh theo Serial / IMEI hoặc số điện thoại khách hàng.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="btn btn-outline-primary" th:href="@{/staff/warranty/tickets}">Danh sách phiếu</a>
+            <a class="btn btn-primary" th:href="@{/staff/warranty/tickets/new}">+ Tiếp nhận bảo hành</a>
+        </div>
+    </header>
+
+    <section class="erp-m-card mb-4">
+        <div class="erp-m-card-body">
+            <form th:action="@{/staff/warranty/lookup}" method="post" class="row g-3 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label for="serialNo" class="form-label">Serial / IMEI</label>
+                    <input id="serialNo" name="serialNo" class="form-control" maxlength="30" placeholder="Nhập Serial hoặc IMEI">
+                </div>
+                <div class="col-12 col-md-5">
+                    <label for="phone" class="form-label">Hoặc số điện thoại</label>
+                    <input id="phone" name="phone" type="tel" class="form-control" maxlength="20" placeholder="Nhập SĐT khách hàng">
+                </div>
+                <div class="col-12 col-md-2">
+                    <button class="btn btn-primary w-100">Tra cứu</button>
+                </div>
+                <div class="col-12">
+                    <small class="text-secondary">Chỉ đọc xuyên chi nhánh. Nếu nhập cả hai, ưu tiên Serial.</small>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <div class="alert alert-secondary" th:if="${searched==true and results.empty}">
+        Không tìm thấy hồ sơ phù hợp.
+    </div>
+
+    <div class="d-flex flex-column gap-4" th:if="${results != null and !results.empty}">
+        <article th:each="row : ${results}" class="erp-m-card">
+            <div class="erp-m-card-head">
+                <div>
+                    <h2 class="erp-m-card-title mb-1" th:text="${row.warranty.productName + ' · ' + row.warranty.serialNo}"></h2>
+                    <div class="small text-secondary">
+                        <span th:text="${row.warranty.customerName ?: 'Khách hàng'}"></span> ·
+                        <span th:text="${row.warranty.customerPhone}"></span> ·
+                        Hóa đơn:
+                        <a class="erp-m-code text-decoration-none"
+                           th:href="@{/staff/warranty/invoices/{id}(id=${row.warranty.invoiceId})}"
+                           th:text="${row.warranty.invoiceCode}"></a>
+                    </div>
+                </div>
+                <div>
+                    <th:block th:if="${row.warranty.warrantyStatus=='ACTIVE'}">
+                        <span th:replace="~{fragments/warranty :: coverage(${row.valid},${row.daysRemaining})}"></span>
+                    </th:block>
+                    <span th:if="${row.warranty.warrantyStatus=='VOIDED'}" class="badge text-bg-secondary">Hồ sơ đã vô hiệu</span>
+                </div>
+            </div>
+            <div class="erp-m-card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div class="small text-secondary">
+                        Thời hạn bảo hành:
+                        <strong class="text-body"
+                                th:text="${#temporals.format(row.warranty.startDate,'dd/MM/yyyy')+' – '+#temporals.format(row.warranty.endDate,'dd/MM/yyyy')}"></strong>
+                    </div>
+                    <a th:if="${row.canReceive}"
+                       class="btn btn-primary btn-sm"
+                       th:href="@{/staff/warranty/tickets/new(serialNo=${row.warranty.serialNo})}">Tiếp nhận bảo hành</a>
+                </div>
+
+                <div class="alert alert-warning py-2 small mb-3"
+                     th:if="${!row.valid and row.warranty.warrantyStatus=='ACTIVE'}"
+                     sec:authorize="hasRole('STAFF')">
+                    Hết hạn bảo hành: cần nhờ quản trị viên tiếp nhận.
+                </div>
+
+                <div class="d-flex flex-column gap-2" th:if="${!#lists.isEmpty(row.warranty.tickets)}">
+                    <details th:each="ticket : ${row.warranty.tickets}" class="border rounded-3 p-3 bg-light">
+                        <summary class="fw-semibold d-flex flex-wrap align-items-center gap-2">
+                            <span class="erp-m-code" th:text="${ticket.detail.code}"></span>
+                            <span th:replace="~{fragments/warranty :: status(${ticket.detail.status})}"></span>
+                        </summary>
+                        <div class="mt-3">
+                            <a class="btn btn-sm btn-outline-primary mb-3"
+                               th:if="${#authorization.expression('hasRole(''ADMIN'')') or ticket.detail.branchId==#authentication.principal.branchId}"
+                               th:href="@{/staff/warranty/tickets/{id}(id=${ticket.detail.id})}">Mở phiếu</a>
+                            <div th:replace="~{fragments/warranty :: staffTimeline(${ticket.history})}"></div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+</body>
+</html>

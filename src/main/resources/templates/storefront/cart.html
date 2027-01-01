@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Giỏ hàng')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-3 py-md-4 dmx-cart"
+      th:with="totalQty=${#aggregates.sum(cart.lines.![quantity]) ?: 0}">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- TOP BAR: Back + Stepper (chuẩn Điện máy XANH) -->
+    <div class="dmx-cart-topbar">
+        <a th:href="@{/products}" class="dmx-cart-back">
+            <span class="material-symbols-outlined">chevron_left</span>
+            <h1>Giỏ hàng</h1>
+            <span class="dmx-cart-count-pill" th:if="${!cart.lines.empty}"
+                  th:text="${totalQty + ' sản phẩm'}">1 sản phẩm</span>
+        </a>
+
+        <ol class="dmx-cart-steps" aria-label="Tiến trình đặt hàng" th:if="${!cart.lines.empty}">
+            <li class="is-active">
+                <span class="num">1</span>
+                <span class="lbl">Giỏ hàng</span>
+            </li>
+            <li class="sep" aria-hidden="true"></li>
+            <li>
+                <span class="num">2</span>
+                <span class="lbl">Đặt hàng</span>
+            </li>
+            <li class="sep" aria-hidden="true"></li>
+            <li>
+                <span class="num">3</span>
+                <span class="lbl">Hoàn tất</span>
+            </li>
+        </ol>
+    </div>
+
+    <!-- EMPTY CART STATE -->
+    <section th:if="${cart.lines.empty}" class="dmx-cart-empty">
+        <div class="dmx-cart-empty-icon">
+            <span class="material-symbols-outlined">shopping_cart</span>
+        </div>
+        <h2>Giỏ hàng của bạn đang trống</h2>
+        <p>Chọn thêm các sản phẩm điện máy chính hãng để hưởng ưu đãi lắp đặt tận nơi và kích hoạt bảo hành điện tử theo Serial/IMEI.</p>
+
+        <div class="dmx-cart-empty-actions">
+            <a class="dmx-cart-btn-primary" th:href="@{/products}">
+                <span class="material-symbols-outlined">storefront</span>
+                <span>Khám phá sản phẩm ngay</span>
+            </a>
+            <a class="dmx-cart-btn-ghost" th:href="@{/}">Về trang chủ</a>
+        </div>
+
+        <div class="dmx-cart-empty-cats" th:if="${categories != null and !#lists.isEmpty(categories)}">
+            <span class="label">Ngành hàng nổi bật:</span>
+            <div class="pills">
+                <a th:each="c, iter : ${categories}" th:if="${iter.index < 6}"
+                   th:href="@{/products(categoryId=${c.id})}"
+                   th:text="${c.name}" class="pill"></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ACTIVE CART -->
+    <div th:unless="${cart.lines.empty}" class="dmx-cart-layout">
+        <!-- LEFT COLUMN: PRODUCT LIST -->
+        <section class="dmx-cart-left">
+            <div class="dmx-cart-card">
+                <div class="dmx-cart-card-head">
+                    <div class="dmx-cart-card-head-left">
+                        <span class="material-symbols-outlined">inventory_2</span>
+                        <h2>Danh sách sản phẩm</h2>
+                        <span class="sub" th:text="${'(' + cart.lines.size() + ' dòng · ' + totalQty + ' sp)'}"></span>
+                    </div>
+                    <form th:action="@{/cart/clear}" method="post" style="margin:0"
+                          onsubmit="return confirm('Bạn có chắc muốn xóa toàn bộ sản phẩm trong giỏ hàng?')">
+                        <button class="dmx-cart-clear-btn" type="submit">
+                            <span class="material-symbols-outlined">delete_sweep</span>
+                            <span>Xóa hết giỏ</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Cart Item Rows -->
+                <div class="dmx-cart-items">
+                    <article class="dmx-cart-item" th:each="line : ${cart.lines}"
+                             th:classappend="${line.warning != null} ? ' has-warning' : ''">
+                        <div class="dmx-cart-item-main">
+                            <!-- Thumbnail -->
+                            <a th:href="@{/products/{id}(id=${line.productId})}" class="dmx-cart-thumb">
+                                <img th:if="${line.imageUrl}" th:src="${line.imageUrl}" th:alt="${line.name}">
+                                <span th:unless="${line.imageUrl}" class="material-symbols-outlined">devices</span>
+                            </a>
+
+                            <!-- Info + Price + Stepper -->
+                            <div class="dmx-cart-info">
+                                <div class="dmx-cart-info-top">
+                                    <div class="dmx-cart-title-wrap">
+                                        <a class="dmx-cart-name"
+                                           th:href="@{/products/{id}(id=${line.productId})}"
+                                           th:text="${line.name}"></a>
+                                        <div class="dmx-cart-tags">
+                                            <span class="tag" style="background:#eef4ff;color:#145de1;border:1px solid #c9dcff"
+                                                  th:if="${cartColors != null and cartColors[line.productId] != null}"
+                                                  th:text="${'Màu: ' + cartColors[line.productId]}"></span>
+                                            <span class="tag genuine">Chính hãng 100%</span>
+                                            <span class="tag serial">Bảo hành Serial/IMEI</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="dmx-cart-price-col">
+                                        <div class="dmx-cart-line-price"
+                                             th:text="${#numbers.formatDecimal(line.lineTotal,1,'POINT',0,'COMMA') + '₫'}"></div>
+                                        <div class="dmx-cart-unit-price" th:if="${line.quantity > 1}"
+                                             th:text="${#numbers.formatDecimal(line.price,1,'POINT',0,'COMMA') + '₫ / sp'}"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Warning if any -->
+                                <div class="dmx-cart-warning" th:if="${line.warning}">
+                                    <span class="material-symbols-outlined">warning</span>
+                                    <span th:text="${line.warning}"></span>
+                                </div>
+
+                                <!-- Controls row: Stepper [- / 1 / +] + Remove -->
+                                <div class="dmx-cart-controls">
+                                    <div class="dmx-cart-stepper">
+                                        <!-- If qty == 1: left button removes item -->
+                                        <form th:if="${line.quantity <= 1}" method="post"
+                                              th:action="@{/cart/items/{id}/remove(id=${line.productId})}" style="margin:0">
+                                            <button type="submit" class="step-btn is-del" title="Xóa sản phẩm" aria-label="Xóa sản phẩm">
+                                                <span class="material-symbols-outlined">delete_outline</span>
+                                            </button>
+                                        </form>
+                                        <!-- If qty > 1: left button decrements qty -->
+                                        <form th:if="${line.quantity > 1}" method="post"
+                                              th:action="@{/cart/items/{id}(id=${line.productId})}" style="margin:0">
+                                            <input type="hidden" name="quantity" th:value="${line.quantity - 1}">
+                                            <button type="submit" class="step-btn" title="Giảm số lượng" aria-label="Giảm số lượng">−</button>
+                                        </form>
+
+                                        <!-- Center direct input (auto-submits on change) -->
+                                        <form method="post" th:action="@{/cart/items/{id}(id=${line.productId})}"
+                                              class="dmx-cart-qty-form" style="margin:0">
+                                            <label th:for="${'qty-'+line.productId}" class="visually-hidden">Số lượng</label>
+                                            <input th:id="${'qty-'+line.productId}" name="quantity" type="number"
+                                                   min="1" max="20" step="1" th:value="${line.quantity}"
+                                                   class="step-input" aria-label="Số lượng" required
+                                                   onchange="if(this.reportValidity()) this.form.submit()">
+                                        </form>
+
+                                        <!-- Right button increments qty -->
+                                        <form method="post" th:action="@{/cart/items/{id}(id=${line.productId})}" style="margin:0">
+                                            <input type="hidden" name="quantity" th:value="${line.quantity + 1}">
+                                            <button type="submit" class="step-btn"
+                                                    th:disabled="${line.quantity >= 20}"
+                                                    title="Tăng số lượng" aria-label="Tăng số lượng">+</button>
+                                        </form>
+                                    </div>
+
+                                    <!-- Quick remove link when qty > 1 -->
+                                    <form th:if="${line.quantity > 1}" method="post"
+                                          th:action="@{/cart/items/{id}/remove(id=${line.productId})}" style="margin:0">
+                                        <button type="submit" class="dmx-cart-remove-link">
+                                            <span class="material-symbols-outlined">delete_outline</span>
+                                            <span>Xóa</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Included Service & Benefits Strip (chuẩn phong cách Điện máy XANH) -->
+                        <div class="dmx-cart-perks">
+                            <div class="dmx-cart-service-row">
+                                <span class="svc-label">
+                                    <span class="material-symbols-outlined">handyman</span>
+                                    Dịch vụ đi kèm: <strong>Lắp đặt &amp; bàn giao tiêu chuẩn</strong>
+                                </span>
+                                <span class="svc-free">Miễn phí</span>
+                            </div>
+                            <div class="dmx-cart-benefit-box">
+                                <div class="benefit-badge">
+                                    <span class="material-symbols-outlined">redeem</span>
+                                    <span>Quyền lợi kèm sản phẩm</span>
+                                </div>
+                                <ul>
+                                    <li>Kích hoạt bảo hành điện tử tự động theo mã Serial/IMEI in trên hóa đơn</li>
+                                    <li>Giao hàng nhanh trong ngày tại khu vực có chi nhánh còn hàng</li>
+                                    <li>Hỗ trợ đổi trả trong 7 ngày nếu phát sinh lỗi từ nhà sản xuất</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <div class="dmx-cart-continue">
+                <a th:href="@{/products}">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    <span>Tiếp tục mua sắm các sản phẩm khác</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: DELIVERY + SUMMARY + TRUST (Sticky, chuẩn Điện máy XANH) -->
+        <aside class="dmx-cart-right">
+            <!-- Card 1: Giao hàng tận nơi -->
+            <div class="dmx-cart-side-card">
+                <div class="dmx-cart-delivery-note" id="cartDeliveryNote">
+                    <span class="material-symbols-outlined">local_shipping</span>
+                    <div>
+                        <strong id="cartDeliveryTitle">Giao hàng &amp; lắp đặt tận nơi</strong>
+                        <p id="cartDeliveryDesc">Nhập địa chỉ nhận hàng ở bước Đặt hàng tiếp theo; hệ thống sẽ tự động điều phối từ kho gần bạn nhất còn đủ hàng.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Chi tiết thanh toán -->
+            <div class="dmx-cart-side-card">
+                <h2 class="dmx-cart-side-title">Chi tiết thanh toán</h2>
+
+                <div class="dmx-cart-sum-row">
+                    <span th:text="${'Tổng tiền hàng (' + totalQty + ' sản phẩm)'}">Tổng tiền hàng</span>
+                    <strong th:text="${#numbers.formatDecimal(cart.total,1,'POINT',0,'COMMA') + '₫'}"></strong>
+                </div>
+                <div class="dmx-cart-sum-row">
+                    <span>Phí giao lắp tiêu chuẩn</span>
+                    <span class="is-free">Miễn phí</span>
+                </div>
+                <div class="dmx-cart-sum-row">
+                    <span>Kiểm tra tồn kho</span>
+                    <span class="is-blue">Theo chi nhánh khi đặt</span>
+                </div>
+
+                <div class="dmx-cart-sum-total">
+                    <div>
+                        <span class="lbl">Tổng thanh toán</span>
+                        <small>Đã bao gồm VAT</small>
+                    </div>
+                    <span class="val" th:text="${#numbers.formatDecimal(cart.total,1,'POINT',0,'COMMA') + '₫'}"></span>
+                </div>
+
+                <a th:if="${cart.canCheckout}" id="cartCheckoutBtn" class="dmx-cart-checkout-btn" th:href="@{/checkout}">
+                    <span>Đặt mua</span>
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                </a>
+                <button th:unless="${cart.canCheckout}" class="dmx-cart-checkout-btn is-disabled" type="button" disabled>
+                    <span class="material-symbols-outlined">warning</span>
+                    <span>Kiểm tra cảnh báo trước khi đặt</span>
+                </button>
+
+                <p class="dmx-cart-stock-disclaimer">
+                    <span class="material-symbols-outlined">info</span>
+                    <span>Giá và tồn kho được kiểm tra lại theo thời gian thực. Tồn kho được giữ chính thức ngay khi hoàn tất đặt đơn.</span>
+                </p>
+            </div>
+
+            <!-- Card 3: Cam kết mua sắm -->
+            <div class="dmx-cart-side-card dmx-cart-trust-card">
+                <div class="trust-row">
+                    <span class="material-symbols-outlined">verified</span>
+                    <span><strong>100% Chính hãng</strong> — Kích hoạt bảo hành điện tử Serial/IMEI ngay khi bàn giao.</span>
+                </div>
+                <div class="trust-row">
+                    <span class="material-symbols-outlined">published_with_changes</span>
+                    <span><strong>Đổi trả trong 7 ngày</strong> theo chính sách bảo vệ khách hàng tại toàn hệ thống.</span>
+                </div>
+                <div class="trust-row">
+                    <span class="material-symbols-outlined">payments</span>
+                    <span><strong>Thanh toán linh hoạt</strong> — COD khi nhận hàng hoặc thanh toán trực tuyến.</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+</body>
+</html>

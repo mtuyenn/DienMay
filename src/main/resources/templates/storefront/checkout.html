@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Thông tin đặt hàng')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-3 py-md-4 dmx-checkout"
+      th:with="totalQty=${#aggregates.sum(cart.lines.![quantity]) ?: 0}">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- TOP BAR + STEPPER -->
+    <div class="dmx-cart-topbar">
+        <a th:href="@{/cart}" class="dmx-cart-back">
+            <span class="material-symbols-outlined">chevron_left</span>
+            <h1>Thông tin đặt hàng</h1>
+        </a>
+
+        <ol class="dmx-cart-steps" aria-label="Tiến trình đặt hàng">
+            <li class="is-done">
+                <span class="num">✓</span>
+                <span class="lbl">Giỏ hàng</span>
+            </li>
+            <li class="sep is-done" aria-hidden="true"></li>
+            <li class="is-active">
+                <span class="num">2</span>
+                <span class="lbl">Đặt hàng</span>
+            </li>
+            <li class="sep" aria-hidden="true"></li>
+            <li>
+                <span class="num">3</span>
+                <span class="lbl">Hoàn tất</span>
+            </li>
+        </ol>
+    </div>
+
+    <form th:action="@{/checkout}" method="post" th:object="${checkoutForm}" data-checkout-form data-lock-submit>
+        <input type="hidden" th:field="*{placeToken}">
+
+        <!-- VALIDATION ERRORS -->
+        <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger rounded-4 shadow-sm mb-4" role="alert">
+            <div class="fw-bold mb-1 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:19px">error</span>
+                <span>Vui lòng kiểm tra lại thông tin đặt hàng:</span>
+            </div>
+            <ul class="mb-0 ps-3 small">
+                <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+            </ul>
+        </div>
+
+        <div class="dmx-cart-layout">
+            <!-- LEFT COLUMN: FORM SECTIONS -->
+            <section class="dmx-co-left">
+                <!-- Logged-in greeting -->
+                <div class="dmx-co-user-bar">
+                    <span class="material-symbols-outlined">verified_user</span>
+                    <span>Đang đặt hàng bằng tài khoản <strong th:text="${fullName}"></strong> · Đã điền sẵn thông tin nhận hàng.</span>
+                </div>
+
+                <!-- Card 1: Thông tin người đặt -->
+                <div class="dmx-co-card">
+                    <h2 class="dmx-co-card-title">
+                        <span class="step-badge">1</span>
+                        <span>Thông tin người đặt &amp; nhận hàng</span>
+                    </h2>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="receiverName" class="dmx-co-label">Họ và tên <span class="req">*</span></label>
+                            <input id="receiverName" th:field="*{receiverName}" class="form-control dmx-co-input"
+                                   required maxlength="100" placeholder="Nhập họ và tên người nhận">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="receiverPhone" class="dmx-co-label">Số điện thoại <span class="req">*</span></label>
+                            <input id="receiverPhone" th:field="*{receiverPhone}" class="form-control dmx-co-input"
+                                   type="tel" required maxlength="20" placeholder="09xxxxxxxx hoặc +84xxxxxxxxx">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Địa chỉ giao hàng (chỉ giao tận nơi, tự động chọn kho gần nhất còn đủ hàng) -->
+                <div class="dmx-co-card">
+                    <h2 class="dmx-co-card-title">
+                        <span class="step-badge">2</span>
+                        <span>Địa chỉ giao hàng tận nơi</span>
+                    </h2>
+
+                    <input type="hidden" id="deliveryType" th:field="*{deliveryType}">
+
+                    <div data-address-group>
+                        <label for="deliveryAddress" class="dmx-co-label">Địa chỉ nhận hàng <span class="req">*</span></label>
+                        <textarea id="deliveryAddress" th:field="*{deliveryAddress}" class="form-control dmx-co-input"
+                                  required maxlength="255" rows="3"
+                                  placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..."></textarea>
+                    </div>
+
+                    <div class="dmx-co-auto-branch mt-3" data-auto-branch-note>
+                        <span class="material-symbols-outlined">near_me</span>
+                        <div>
+                            <strong>Hệ thống tự động chọn kho giao gần bạn nhất</strong>
+                            <p>Dựa trên địa chỉ nhận hàng bạn nhập, hệ thống sẽ tự động điều phối từ kho Thế Giới Điện Máy gần nhất còn đủ hàng để giao nhanh tận nơi.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <label for="note" class="dmx-co-label">Yêu cầu khác (không bắt buộc)</label>
+                        <textarea id="note" th:field="*{note}" class="form-control dmx-co-input" maxlength="255" rows="2"
+                                  placeholder="Ví dụ: Gọi trước 15 phút khi giao, hỗ trợ lắp đặt khung giờ chiều..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Card 3: Phương thức thanh toán -->
+                <div class="dmx-co-card">
+                    <h2 class="dmx-co-card-title">
+                        <span class="step-badge">3</span>
+                        <span>Phương thức thanh toán</span>
+                    </h2>
+
+                    <div class="dmx-co-pay-list">
+                        <div class="dmx-co-pay-opt" data-payment-card="COD">
+                            <span class="radio-dot"></span>
+                            <span class="material-symbols-outlined pay-ico">local_shipping</span>
+                            <div>
+                                <strong>Thanh toán tiền mặt khi nhận hàng (COD)</strong>
+                                <small>Kiểm tra máy nguyên đai kiện rồi mới thanh toán cho nhân viên giao lắp.</small>
+                            </div>
+                        </div>
+                        <div class="dmx-co-pay-opt" data-payment-card="ONLINE" th:if="${onlinePaymentEnabled}">
+                            <span class="radio-dot"></span>
+                            <span class="material-symbols-outlined pay-ico">qr_code_2</span>
+                            <div>
+                                <strong th:text="${vnpaySandboxMode ? 'VNPAY Sandbox' : 'Thanh toán online mô phỏng'}"></strong>
+                                <small>Sau khi đặt hàng, mở chi tiết đơn để thanh toán.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <select id="paymentMethod" th:field="*{paymentMethod}" class="visually-hidden" aria-hidden="true" tabindex="-1">
+                        <option value="COD">Thanh toán khi giao hàng (COD)</option>
+                        <option value="ONLINE" th:if="${onlinePaymentEnabled}">Thanh toán trực tuyến</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: ORDER SUMMARY (Sticky) -->
+            <aside class="dmx-cart-right">
+                <div class="dmx-cart-side-card">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h2 class="dmx-cart-side-title mb-0">Đơn hàng của bạn</h2>
+                        <span class="dmx-cart-count-pill" th:text="${totalQty + ' sản phẩm'}"></span>
+                    </div>
+
+                    <ul class="dmx-co-items">
+                        <li th:each="line : ${cart.lines}">
+                            <div class="co-thumb">
+                                <img th:if="${line.imageUrl}" th:src="${line.imageUrl}" th:alt="${line.name}">
+                                <span th:unless="${line.imageUrl}" class="material-symbols-outlined">devices</span>
+                            </div>
+                            <div class="co-meta">
+                                <div class="co-name" th:text="${line.name}"></div>
+                                <div class="co-qty" th:text="${'SL: ' + line.quantity}"></div>
+                                <div class="text-danger small mt-1" th:if="${line.warning}" th:text="${line.warning}"></div>
+                            </div>
+                            <div class="co-price" th:text="${#numbers.formatDecimal(line.lineTotal,1,'POINT',0,'COMMA') + '₫'}"></div>
+                        </li>
+                    </ul>
+
+                    <div class="mb-3 pt-2 border-top">
+                        <label for="voucherCode" class="dmx-co-label mb-1">Mã giảm giá (Voucher)</label>
+                        <div class="input-group input-group-sm">
+                            <input id="voucherCode" th:field="*{voucherCode}" class="form-control text-uppercase font-monospace"
+                                   maxlength="40" placeholder="Nhập mã ưu đãi (nếu có)...">
+                            <button type="button" id="applyVoucherBtn" class="btn btn-outline-primary fw-semibold">Áp dụng</button>
+                        </div>
+                        <div id="voucherFeedback" class="small mt-1" aria-live="polite"></div>
+                    </div>
+
+                    <div class="dmx-cart-sum-row">
+                        <span>Tạm tính</span>
+                        <strong th:text="${#numbers.formatDecimal(cart.total,1,'POINT',0,'COMMA') + '₫'}"></strong>
+                    </div>
+                    <div class="dmx-cart-sum-row d-none" id="voucherDiscountRow">
+                        <span>Giảm giá Voucher</span>
+                        <strong class="text-success" id="voucherDiscountVal">-0₫</strong>
+                    </div>
+                    <div class="dmx-cart-sum-row">
+                        <span>Phí giao lắp tiêu chuẩn</span>
+                        <span class="is-free">Miễn phí</span>
+                    </div>
+
+                    <div class="dmx-cart-sum-total">
+                        <div>
+                            <span class="lbl">Tổng thanh toán</span>
+                            <small>Đã bao gồm VAT</small>
+                        </div>
+                        <span class="val" id="checkoutFinalTotal" th:attr="data-base-total=${cart.total}" th:text="${#numbers.formatDecimal(cart.total,1,'POINT',0,'COMMA') + '₫'}"></span>
+                    </div>
+
+                    <button class="dmx-cart-checkout-btn" type="submit" th:disabled="${!cart.canCheckout}"
+                            th:classappend="${!cart.canCheckout} ? ' is-disabled' : ''">
+                        <span>Xác nhận đặt hàng</span>
+                        <span class="material-symbols-outlined">arrow_forward</span>
+                    </button>
+
+                    <p class="dmx-cart-stock-disclaimer">
+                        <span class="material-symbols-outlined">verified_user</span>
+                        <span>Hàng được giữ ngay sau khi đặt thành công và tự động kích hoạt bảo hành điện tử theo Serial/IMEI khi bàn giao.</span>
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script th:src="@{/js/orders.js}" defer></script>
+<script>
+    (function () {
+        var btn = document.getElementById('applyVoucherBtn');
+        var input = document.getElementById('voucherCode');
+        var fb = document.getElementById('voucherFeedback');
+        var row = document.getElementById('voucherDiscountRow');
+        var discVal = document.getElementById('voucherDiscountVal');
+        var totalEl = document.getElementById('checkoutFinalTotal');
+        if (!btn || !input || !totalEl) return;
+        function fmt(v) {
+            return Math.round(Number(v || 0)).toLocaleString('vi-VN') + '₫';
+        }
+        btn.addEventListener('click', function () {
+            var code = (input.value || '').trim();
+            if (!code) {
+                fb.className = 'small mt-1 text-secondary';
+                fb.textContent = 'Vui lòng nhập mã giảm giá.';
+                row.classList.add('d-none');
+                totalEl.textContent = fmt(totalEl.getAttribute('data-base-total'));
+                return;
+            }
+            btn.disabled = true;
+            fetch('/checkout/voucher-preview?code=' + encodeURIComponent(code), { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.valid) {
+                        input.value = data.code;
+                        fb.className = 'small mt-1 text-success fw-semibold';
+                        fb.textContent = data.message;
+                        row.classList.remove('d-none');
+                        discVal.textContent = '-' + fmt(data.discountAmount);
+                        totalEl.textContent = fmt(data.finalTotal);
+                    } else {
+                        fb.className = 'small mt-1 text-danger';
+                        fb.textContent = data.message || 'Mã giảm giá không hợp lệ.';
+                        row.classList.add('d-none');
+                        totalEl.textContent = fmt(totalEl.getAttribute('data-base-total'));
+                    }
+                })
+                .catch(function () {
+                    fb.className = 'small mt-1 text-danger';
+                    fb.textContent = 'Không thể kiểm tra mã lúc này.';
+                })
+                .finally(function () { btn.disabled = false; });
+        });
+    })();
+</script>
+</body>
+</html>

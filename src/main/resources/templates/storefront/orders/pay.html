@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Thanh toán đơn hàng')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-3 py-md-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- 4-STEP CHECKOUT PROGRESS (Stitch 1f8b2f3405374f70a13889925fcf176f & c06244e7b7824d26ab67d61039b0e9be) -->
+    <div class="store-stepper">
+        <div class="store-step done">
+            <span class="store-step-num">✓</span>
+            <span>1. Giỏ hàng</span>
+        </div>
+        <span class="store-step-line done"></span>
+        <div class="store-step done">
+            <span class="store-step-num">✓</span>
+            <span>2. Thông tin nhận hàng</span>
+        </div>
+        <span class="store-step-line done"></span>
+        <div class="store-step active">
+            <span class="store-step-num">3</span>
+            <span>3. Thanh toán Online</span>
+        </div>
+        <span class="store-step-line"></span>
+        <div class="store-step">
+            <span class="store-step-num">4</span>
+            <span>4. Hoàn tất</span>
+        </div>
+    </div>
+
+    <!-- HEADER: ORDER CODE & STATUS -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                <span class="small fw-bold text-secondary text-uppercase">Đơn hàng</span>
+                <span class="badge rounded-pill px-3 py-1" style="background: var(--color-primary-fixed); color: var(--color-primary); font-size: 0.82rem; font-weight: 800;"
+                      th:text="${'#' + order.code}"></span>
+                <span th:replace="~{fragments/order-status :: status(${order.status})}"></span>
+            </div>
+            <h1 class="h4 fw-bold mb-0" th:text="${vnpaySandboxMode ? 'Thanh toán qua VNPAY Sandbox' : 'Thanh toán online mô phỏng'}"></h1>
+        </div>
+        <a class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+           th:href="${guestOrder} ? @{/checkout/orders/{code}(code=${order.code})} : @{/orders/{code}(code=${order.code})}">
+            <span class="material-symbols-outlined" style="font-size:17px">receipt_long</span>
+            <span>Về chi tiết đơn</span>
+        </a>
+    </div>
+
+    <div class="store-pay-demo-banner mb-3" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        <span>Đây là môi trường thử nghiệm. Chỉ dùng dữ liệu thử, không chuyển tiền thật.</span>
+    </div>
+
+    <!-- HOLD COUNTDOWN BAR -->
+    <div class="store-pay-timer-bar mb-4" th:if="${order.expiresAt != null and order.status.name() == 'PENDING_PAYMENT'}">
+        <div class="d-flex align-items-center gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:22px">timer</span>
+            <div>
+                <div class="fw-bold small">Thời gian giữ hàng còn lại</div>
+                <div class="small text-secondary">
+                    Hạn thanh toán: <time class="fw-semibold text-dark" th:text="${#temporals.format(order.expiresAt,'dd/MM/yyyy HH:mm:ss')}"></time> (giờ Việt Nam)
+                </div>
+            </div>
+        </div>
+        <div class="px-3 py-2 rounded-3" style="background: var(--color-primary-fixed); color: var(--color-primary);">
+            <strong class="small" data-countdown th:attr="data-expires-millis=${expiresMillis}"></strong>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <section class="col-12 col-lg-7">
+            <div class="store-checkout-card">
+                <th:block th:if="${order.status.name() == 'PENDING_PAYMENT'}">
+                    <div th:if="${onlinePaymentEnabled and vnpaySandboxMode}">
+                        <h2 class="h5 fw-bold">Thanh toán trực tuyến</h2>
+                        <p>Kiểm tra số tiền và mã đơn trước khi chuyển sang trang thử nghiệm của VNPAY.</p>
+                        <form method="post" th:action="@{/checkout/pay/{code}/vnpay(code=${order.code})}" data-lock-submit>
+                            <button type="submit" class="btn btn-primary w-100 py-3 fw-bold" data-pay-button>
+                                Thanh toán qua VNPAY Sandbox
+                            </button>
+                        </form>
+                    </div>
+                    <div th:if="${onlinePaymentEnabled and !vnpaySandboxMode}">
+                        <h2 class="h5 fw-bold">Mô phỏng giao dịch</h2>
+                        <p>Dùng nút bên dưới để đánh dấu đơn đã thanh toán trong bản demo.</p>
+                        <form th:action="@{/checkout/pay/{code}(code=${order.code})}" method="post" data-lock-submit style="margin:0">
+                            <button class="btn btn-success w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2" type="submit" data-pay-button>
+                                <span class="material-symbols-outlined" style="font-size:20px">check_circle</span>
+                                <span>Thanh toán thành công</span>
+                            </button>
+                        </form>
+                    </div>
+                    <p class="alert alert-warning" th:unless="${onlinePaymentEnabled}">Thanh toán trực tuyến đang tạm đóng.</p>
+                    <div class="mt-3">
+                        <form th:action="${guestOrder} ? @{/checkout/orders/{code}/cancel(code=${order.code})} : @{/orders/{code}/cancel(code=${order.code})}" method="post" data-lock-submit style="margin:0">
+                            <input type="hidden" name="reason" value="Khách hủy đơn khi thanh toán">
+                            <button class="btn btn-outline-danger w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2" type="submit">
+                                <span class="material-symbols-outlined" style="font-size:20px">cancel</span>
+                                <span>Hủy đơn hàng</span>
+                            </button>
+                        </form>
+                    </div>
+                </th:block>
+                <p th:unless="${order.status.name() == 'PENDING_PAYMENT'}" class="alert alert-secondary mb-0">
+                    Đơn không còn chờ thanh toán.
+                </p>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: REAL ORDER SUMMARY (5 Cols) -->
+        <aside class="col-12 col-lg-5">
+            <div class="store-summary-card">
+                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom"
+                     style="border-color: var(--color-surface-high) !important;">
+                    <h2 class="h6 fw-bold mb-0">Tóm Tắt Đơn Hàng</h2>
+                    <span class="small text-secondary" th:if="${order.createdAt}"
+                          th:text="${#temporals.format(order.createdAt,'dd/MM/yyyy HH:mm')}"></span>
+                </div>
+
+                <!-- Real Order Items -->
+                <ul class="list-group list-group-flush mb-3" th:if="${order.items != null and !order.items.empty}">
+                    <li class="list-group-item px-0 py-2" th:each="item : ${order.items}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="min-w-0">
+                                <div class="fw-semibold small" th:text="${item.name}"></div>
+                                <div class="text-secondary" style="font-size:0.75rem;" th:text="${'SL: ' + item.quantity}"></div>
+                            </div>
+                            <strong class="text-nowrap small" th:text="${#numbers.formatDecimal(item.lineTotal,1,'POINT',0,'COMMA') + ' đ'}"></strong>
+                        </div>
+                    </li>
+                </ul>
+
+                <!-- Receiver & Branch Info -->
+                <div class="p-3 rounded-3 mb-3 small" style="background: var(--color-surface-low);">
+                    <div class="fw-bold text-primary mb-1" th:text="${order.branchName}"></div>
+                    <div class="fw-semibold" th:text="${order.receiverName + ' — ' + order.receiverPhone}"></div>
+                    <div class="text-secondary mt-1" th:if="${order.deliveryAddress != null and !#strings.isEmpty(order.deliveryAddress)}"
+                         th:text="${order.deliveryAddress}"></div>
+                </div>
+
+                <div class="d-flex justify-content-between small text-secondary pt-2 border-top"
+                     style="border-color: var(--color-surface-high) !important;">
+                    <span>Tiền hàng:</span>
+                    <span th:text="${#numbers.formatDecimal(order.subtotal,1,'POINT',0,'COMMA') + ' đ'}"></span>
+                </div>
+                <div class="d-flex justify-content-between small text-success mt-1"
+                     th:if="${order.discountAmount != null and order.discountAmount.signum() > 0}">
+                    <span th:text="${'Giảm giá' + (order.voucherCode != null ? ' (' + order.voucherCode + ')' : '') + ':'}"></span>
+                    <span class="fw-semibold" th:text="${'-' + #numbers.formatDecimal(order.discountAmount,1,'POINT',0,'COMMA') + ' đ'}"></span>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline pt-2 mt-1 border-top"
+                     style="border-color: var(--color-surface-high) !important;">
+                    <span class="fw-bold">Tổng thanh toán:</span>
+                    <span class="fs-4 fw-bold" style="color: var(--color-secondary);"
+                          th:text="${#numbers.formatDecimal(order.totalAmount,1,'POINT',0,'COMMA') + ' đ'}"></span>
+                </div>
+
+                <div class="mt-3">
+                    <a class="btn btn-outline-secondary w-100 btn-sm" th:href="${guestOrder} ? @{/checkout/orders/{code}(code=${order.code})} : @{/orders/{code}(code=${order.code})}">Xem chi tiết đơn hàng</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

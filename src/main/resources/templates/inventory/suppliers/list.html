@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Nhà cung cấp')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Nhà cung cấp</span>
+    </nav>
+
+    <!-- Header (Stitch a37a108ea9864094803d28dfff39bc60) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Nhà cung cấp</h1>
+                <span class="erp-m-pill" th:text="${'Tổng: ' + suppliers.totalElements + ' đối tác'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Quản lý danh sách nhà cung cấp thiết bị điện máy và linh kiện phục vụ nghiệp vụ nhập kho.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a sec:authorize="hasAnyRole('ADMIN','WAREHOUSE')" th:href="@{/inventory/suppliers/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>
+                <span>Thêm nhà cung cấp</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Search Bar -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/inventory/suppliers}" class="row g-2 align-items-end">
+            <div class="col-md-9">
+                <label for="supplierKeyword" class="erp-m-label">Tìm kiếm đối tác</label>
+                <input id="supplierKeyword" name="keyword" th:value="${keyword}" class="form-control erp-m-input" placeholder="Tìm tên nhà cung cấp...">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill fw-semibold">Tìm</button>
+                <a th:href="@{/inventory/suppliers}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Desktop Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Tên nhà cung cấp</th>
+                    <th>Điện thoại</th>
+                    <th>Địa chỉ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${suppliers.content}">
+                    <td class="fw-bold" th:text="${s.name}"></td>
+                    <td class="text-nowrap" th:text="${s.phone ?: '—'}"></td>
+                    <td class="text-secondary" th:text="${s.address ?: '—'}"></td>
+                    <td>
+                        <span class="erp-m-status"
+                              th:classappend="${s.active ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                              th:text="${s.active ? 'Hoạt động' : 'Ngừng hoạt động'}"></span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventory/suppliers/{id}/edit(id=${s.id})}" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
+                        <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/inventory/suppliers/{id}/delete(id=${s.id})}" class="d-inline"
+                              onsubmit="return confirm('Nếu đã có phiếu nhập, nhà cung cấp sẽ ngừng hoạt động thay vì bị xóa. Tiếp tục?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa / Ngừng hoạt động</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${suppliers.empty}">
+                    <td colspan="5" class="text-center text-secondary py-5">Chưa có nhà cung cấp phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Cards -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${suppliers.empty}" class="erp-m-mobile-item text-center text-secondary py-4">Chưa có nhà cung cấp phù hợp.</div>
+        <article class="erp-m-mobile-item" th:each="s : ${suppliers.content}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="fw-bold" th:text="${s.name}"></div>
+                <span class="erp-m-status"
+                      th:classappend="${s.active ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                      th:text="${s.active ? 'Hoạt động' : 'Ngừng hoạt động'}"></span>
+            </div>
+            <div class="small text-secondary mb-1" th:if="${s.phone}" th:text="${'Điện thoại: ' + s.phone}"></div>
+            <div class="small text-secondary mb-3" th:if="${s.address}" th:text="${'Địa chỉ: ' + s.address}"></div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventory/suppliers/{id}/edit(id=${s.id})}" class="btn btn-sm btn-outline-primary flex-fill">Sửa</a>
+                <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/inventory/suppliers/{id}/delete(id=${s.id})}" class="flex-fill"
+                      onsubmit="return confirm('Nếu đã có phiếu nhập, nhà cung cấp sẽ ngừng hoạt động thay vì bị xóa. Tiếp tục?')" style="margin:0">
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Xóa / Ngừng</button>
+                </form>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pagination -->
+    <nav th:if="${suppliers.totalPages > 1}" aria-label="Phân trang nhà cung cấp">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" th:if="${suppliers.hasPrevious()}">
+                <a class="page-link" th:href="@{/inventory/suppliers(page=${suppliers.number - 1},keyword=${keyword})}">Trước</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${'Trang ' + (suppliers.number+1) + '/' + suppliers.totalPages}"></span>
+            </li>
+            <li class="page-item" th:if="${suppliers.hasNext()}">
+                <a class="page-link" th:href="@{/inventory/suppliers(page=${suppliers.number+1},keyword=${keyword})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+</body>
+</html>

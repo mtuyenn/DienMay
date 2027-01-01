@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Phiếu bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container-fluid px-3 px-lg-4 py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <header class="erp-m-header">
+        <div>
+            <nav class="erp-m-breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/staff}">Bảng điều khiển</a>
+                <span>/</span>
+                <span aria-current="page">Phiếu bảo hành</span>
+            </nav>
+            <h1 class="erp-m-title">Phiếu bảo hành</h1>
+            <p class="erp-m-subtitle">Ưu tiên phiếu đang mở lâu nhất. Theo dõi tiếp nhận, sửa chữa và trả máy cho khách hàng.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="btn btn-outline-primary" th:href="@{/staff/warranty/lookup}">Tra cứu</a>
+            <a class="btn btn-primary" th:href="@{/staff/warranty/tickets/new}">+ Tiếp nhận bảo hành</a>
+        </div>
+    </header>
+
+    <section class="erp-m-card mb-4">
+        <div class="erp-m-card-body">
+            <form th:action="@{/staff/warranty/tickets}" method="get" class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-lg-3" sec:authorize="hasRole('ADMIN')">
+                    <label for="branchId" class="form-label">Chi nhánh</label>
+                    <select id="branchId" name="branchId" class="form-select">
+                        <option value="">Tất cả chi nhánh</option>
+                        <option th:each="branch : ${branches}"
+                                th:value="${branch.id}"
+                                th:text="${branch.name}"
+                                th:selected="${branch.id==branchId}"></option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label for="status" class="form-label">Trạng thái</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option th:each="s : ${statuses}"
+                                th:value="${s}"
+                                th:text="${s.label}"
+                                th:selected="${s==status}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <label for="from" class="form-label">Từ ngày</label>
+                    <input id="from" name="from" type="date" class="form-control" th:value="${from}">
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <label for="to" class="form-label">Đến ngày</label>
+                    <input id="to" name="to" type="date" class="form-control" th:value="${to}">
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label for="code" class="form-label">Mã phiếu</label>
+                    <input id="code" name="code" class="form-control" th:value="${code}" maxlength="40" placeholder="VD: BH-...">
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label for="serialNo" class="form-label">Serial / IMEI</label>
+                    <input id="serialNo" name="serialNo" class="form-control" th:value="${serialNo}" maxlength="30" placeholder="Nhập số Serial">
+                </div>
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label for="phone" class="form-label">Số điện thoại</label>
+                    <input id="phone" name="phone" type="tel" class="form-control" th:value="${phone}" maxlength="20" placeholder="SĐT khách hàng">
+                </div>
+                <div class="col-12 col-lg-3 d-flex gap-2">
+                    <button class="btn btn-primary">Lọc</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/tickets}">Đặt lại</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="erp-m-card">
+        <div class="erp-m-card-head">
+            <h2 class="erp-m-card-title">Danh sách phiếu bảo hành</h2>
+            <span class="erp-m-badge" th:text="${result.totalElements + ' phiếu'}">0 phiếu</span>
+        </div>
+
+        <div class="erp-m-table-wrap d-none d-md-block">
+            <table class="table erp-m-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Sản phẩm / Serial</th>
+                    <th>Chi nhánh</th>
+                    <th>Ngày nhận</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ticket : ${result.content}">
+                    <td>
+                        <a class="erp-m-code fw-semibold text-decoration-none"
+                           th:href="@{/staff/warranty/tickets/{id}(id=${ticket.id})}"
+                           th:text="${ticket.code}"></a>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${ticket.productName}"></div>
+                        <span class="erp-m-code small" th:text="${ticket.serialNo}"></span>
+                    </td>
+                    <td th:text="${ticket.branchName}"></td>
+                    <td class="text-nowrap" th:text="${#temporals.format(ticket.receivedAt,'dd/MM/yyyy HH:mm')}"></td>
+                    <td><span th:replace="~{fragments/warranty :: status(${ticket.status})}"></span></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/staff/warranty/tickets/{id}(id=${ticket.id})}">Mở phiếu</a>
+                    </td>
+                </tr>
+                <tr th:if="${result.empty}">
+                    <td colspan="6" class="text-center text-secondary py-4">Không có phiếu phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="erp-m-mobile-list d-md-none p-3">
+            <article class="erp-m-mobile-card" th:each="ticket : ${result.content}">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <a class="erp-m-code fw-semibold text-decoration-none"
+                       th:href="@{/staff/warranty/tickets/{id}(id=${ticket.id})}"
+                       th:text="${ticket.code}"></a>
+                    <span th:replace="~{fragments/warranty :: status(${ticket.status})}"></span>
+                </div>
+                <div class="fw-semibold mb-1" th:text="${ticket.productName}"></div>
+                <div class="small text-secondary mb-2">
+                    <div>Serial: <span class="erp-m-code" th:text="${ticket.serialNo}"></span></div>
+                    <div><span th:text="${ticket.branchName}"></span> · <span th:text="${#temporals.format(ticket.receivedAt,'dd/MM/yyyy HH:mm')}"></span></div>
+                </div>
+                <a class="btn btn-sm btn-outline-primary w-100"
+                   th:href="@{/staff/warranty/tickets/{id}(id=${ticket.id})}">Mở phiếu</a>
+            </article>
+            <div class="text-center text-secondary py-4" th:if="${result.empty}">Không có phiếu phù hợp.</div>
+        </div>
+
+        <div class="erp-m-card-foot" th:if="${result.totalPages>1}">
+            <nav aria-label="Phân trang phiếu" class="d-flex align-items-center justify-content-between gap-2 w-100">
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:if="${result.hasPrevious()}"
+                   th:href="@{/staff/warranty/tickets(page=${result.number-1},branchId=${branchId},status=${status},code=${code},serialNo=${serialNo},phone=${phone},from=${from},to=${to})}">← Trước</a>
+                <span class="small text-secondary mx-auto"
+                      th:text="${(result.number+1)+' / '+result.totalPages}"></span>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:if="${result.hasNext()}"
+                   th:href="@{/staff/warranty/tickets(page=${result.number+1},branchId=${branchId},status=${status},code=${code},serialNo=${serialNo},phone=${phone},from=${from},to=${to})}">Sau →</a>
+            </nav>
+        </div>
+    </section>
+</main>
+</body>
+</html>

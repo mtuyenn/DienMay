@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tiếp nhận bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container-fluid px-3 px-lg-4 py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <header class="erp-m-header">
+        <div>
+            <nav class="erp-m-breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/staff}">Bảng điều khiển</a>
+                <span>/</span>
+                <a th:href="@{/staff/warranty/tickets}">Phiếu bảo hành</a>
+                <span>/</span>
+                <span aria-current="page">Tiếp nhận bảo hành</span>
+            </nav>
+            <h1 class="erp-m-title">Tiếp nhận bảo hành</h1>
+            <p class="erp-m-subtitle">Kiểm tra điều kiện bảo hành theo Serial / IMEI trước khi tạo phiếu tiếp nhận.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/tickets}">← Danh sách phiếu</a>
+        </div>
+    </header>
+
+    <p class="alert alert-info" th:if="${intakeBranchName != null}" th:text="${'Phiếu sẽ được tiếp nhận tại: ' + intakeBranchName}"></p>
+    <div class="row g-4">
+        <div class="col-12 col-lg-8">
+            <section class="erp-m-card mb-4">
+                <div class="erp-m-card-head">
+                    <h2 class="erp-m-card-title">Bước 1: Kiểm tra Serial / IMEI</h2>
+                </div>
+                <div class="erp-m-card-body">
+                    <form th:action="@{/staff/warranty/tickets/new}" method="get" class="row g-3 align-items-end">
+                        <div class="col-12 col-md-8">
+                            <label for="previewSerial" class="form-label">Serial / IMEI cần tiếp nhận <span class="text-danger">*</span></label>
+                            <input id="previewSerial" class="form-control" name="serialNo" th:value="${receiveForm.serialNo}" maxlength="30" required placeholder="Nhập hoặc quét số Serial / IMEI">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button class="btn btn-outline-primary w-100 text-nowrap">Kiểm tra điều kiện</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section th:if="${intake!=null}" class="d-flex flex-column gap-4">
+                <div class="erp-m-card">
+                    <div class="erp-m-card-head">
+                        <h2 class="erp-m-card-title" th:text="${intake.productName}"></h2>
+                        <span th:replace="~{fragments/warranty :: coverage(${intake.valid},${intake.daysRemaining})}"></span>
+                    </div>
+                    <div class="erp-m-card-body">
+                        <div class="row g-3 small">
+                            <div class="col-12 col-sm-6">
+                                <div class="text-secondary">Serial / IMEI</div>
+                                <strong class="erp-m-code" th:text="${intake.serialNo}"></strong>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <div class="text-secondary">Hạn bảo hành</div>
+                                <strong th:text="${#temporals.format(intake.endDate,'dd/MM/yyyy')}"></strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${!intake.valid and !intake.canOverride}" class="alert alert-warning mb-0">
+                    Sản phẩm đã hết hạn bảo hành. Vui lòng nhờ quản trị viên tiếp nhận.
+                </div>
+
+                <div th:if="${!intake.canReceive and (intake.valid or intake.canOverride)}" class="alert alert-warning mb-0">
+                    Chưa thể tiếp nhận: máy chưa ở trạng thái đã bán hoặc đã có phiếu bảo hành đang mở.
+                </div>
+
+                <section th:if="${intake.canReceive}" class="erp-m-card">
+                    <div class="erp-m-card-head">
+                        <h2 class="erp-m-card-title">Bước 2: Ghi nhận tình trạng lỗi</h2>
+                    </div>
+                    <div class="erp-m-card-body">
+                        <form th:action="@{/staff/warranty/tickets}" method="post" th:object="${receiveForm}" class="d-flex flex-column gap-3">
+                            <input type="hidden" th:field="*{serialNo}">
+                            <input type="hidden" th:field="*{warrantyId}">
+
+                            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger mb-0">
+                                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="mb-0"></p>
+                            </div>
+
+                            <div>
+                                <label for="issueDescription" class="form-label">Mô tả lỗi <span class="text-danger">*</span></label>
+                                <textarea id="issueDescription" th:field="*{issueDescription}" class="form-control" rows="4" maxlength="1000" required placeholder="Ghi rõ hiện tượng lỗi, phụ kiện kèm theo..."></textarea>
+                                <div class="text-danger small mt-1" th:errors="*{issueDescription}"></div>
+                            </div>
+
+                            <th:block th:if="${!intake.valid and intake.canOverride}">
+                                <div>
+                                    <label for="overrideReason" class="form-label">Lý do nhận ngoài bảo hành <span class="text-danger">*</span></label>
+                                    <textarea id="overrideReason" th:field="*{overrideReason}" class="form-control" rows="3" maxlength="1000" required placeholder="Lý do quản trị viên cho phép nhận máy ngoài hạn bảo hành"></textarea>
+                                    <div class="text-danger small mt-1" th:errors="*{overrideReason}"></div>
+                                </div>
+                            </th:block>
+
+                            <div class="d-flex flex-wrap gap-2 pt-2">
+                                <button class="btn btn-primary">Tiếp nhận bảo hành</button>
+                                <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/tickets}">Hủy</a>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <section class="erp-m-card">
+                <div class="erp-m-card-head">
+                    <h2 class="erp-m-card-title">Lưu ý tiếp nhận</h2>
+                </div>
+                <div class="erp-m-card-body">
+                    <ul class="small text-secondary mb-0 ps-3 d-flex flex-column gap-2">
+                        <li>Chỉ tiếp nhận máy có Serial ở trạng thái đã bán và chưa có phiếu bảo hành đang mở.</li>
+                        <li>Với máy đã hết hạn bảo hành, chỉ quản trị viên có quyền duyệt nhận ngoài bảo hành.</li>
+                        <li>Sau khi tiếp nhận, có thể in biên nhận khổ A5 giao khách hàng đối chiếu.</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

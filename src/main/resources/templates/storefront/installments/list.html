@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Trả góp của tôi')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/account}">Tài khoản</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active">Trả góp của tôi</span>
+    </nav>
+
+    <div class="acct-layout">
+        <aside th:replace="~{fragments/storefront :: accountSidebar('installments')}"></aside>
+
+        <div class="acct-main">
+            <section class="acct-header-card mb-3">
+                <div class="acct-header-top">
+                    <div>
+                        <h1 class="acct-page-title mb-1">Hồ sơ trả góp của tôi</h1>
+                        <p class="acct-page-sub mb-0">Theo dõi trạng thái xét duyệt hồ sơ trả góp 0% và lịch thanh toán từng kỳ.</p>
+                    </div>
+                    <a th:href="@{/products}" class="btn btn-outline-primary btn-sm acct-quick-btn">
+                        <span class="material-symbols-outlined" style="font-size:17px">shopping_bag</span>
+                        <span>Chọn sản phẩm trả góp</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Empty State -->
+            <section th:if="${#lists.isEmpty(contracts)}" class="acct-section-card text-center py-5">
+                <div class="acct-empty-icon mx-auto mb-3">
+                    <span class="material-symbols-outlined" style="font-size:36px">credit_score</span>
+                </div>
+                <h2 class="h5 fw-bold mb-2">Bạn chưa có hồ sơ trả góp nào.</h2>
+                <p class="text-secondary small mb-4">Mở trang chi tiết bất kỳ sản phẩm giá từ 3.000.000 đ để tính thử kỳ hạn và bấm "Đăng ký mua trả góp 0%".</p>
+                <a th:href="@{/products}" class="btn btn-primary">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-3px">devices</span>
+                    <span>Xem sản phẩm hỗ trợ trả góp 0%</span>
+                </a>
+            </section>
+
+            <!-- Installment Contracts List -->
+            <div th:if="${not #lists.isEmpty(contracts)}" class="d-flex flex-column gap-3">
+                <article class="acct-section-card" th:each="c : ${contracts}"
+                         th:with="dpRow=${c.schedules.?[installmentNo == 0]},hasDpRow=${!#lists.isEmpty(dpRow)},dpPaid=${hasDpRow and dpRow[0].status.name()=='PAID'}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="font-monospace fw-bold text-primary fs-6" th:text="${c.contractCode}"></span>
+                                <span class="badge"
+                                      th:classappend="${c.status.name()=='ACTIVE' ? 'text-bg-primary' : (c.status.name()=='PAID_OFF' ? 'text-bg-success' : (c.status.name()=='PENDING_APPROVAL' ? 'text-bg-warning' : 'text-bg-danger'))}"
+                                      th:text="${c.status.label}"></span>
+                            </div>
+                            <div class="small fw-semibold" th:text="${c.planName + ' · ' + c.providerName}"></div>
+                            <div class="small text-secondary" th:if="${c.note}" th:text="${c.note}"></div>
+                        </div>
+                        <div class="small text-secondary text-end" th:if="${c.createdAt}">
+                            Ngày đăng ký: <strong th:text="${#temporals.format(c.createdAt,'dd/MM/yyyy HH:mm')}"></strong>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3 small">
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="text-secondary">Giá trị SP</div>
+                                <strong th:text="${#numbers.formatDecimal(c.principalAmount,0,'POINT',0,'COMMA') + ' ₫'}"></strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="text-secondary d-flex align-items-center justify-content-between">
+                                    <span>Trả trước</span>
+                                    <span th:if="${c.downPaymentAmount.signum() > 0 and dpPaid}" class="badge text-bg-success">Đã đóng</span>
+                                    <span th:if="${c.downPaymentAmount.signum() > 0 and !dpPaid}" class="badge text-bg-warning">Chưa đóng</span>
+                                </div>
+                                <strong th:text="${#numbers.formatDecimal(c.downPaymentAmount,0,'POINT',0,'COMMA') + ' ₫'}"></strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="text-secondary">Đã góp kỳ</div>
+                                <strong class="text-success" th:text="${#numbers.formatDecimal(c.paidAmount,0,'POINT',0,'COMMA') + ' ₫'}"></strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-light">
+                                <div class="text-secondary">Còn lại (các kỳ)</div>
+                                <strong class="text-danger" th:text="${#numbers.formatDecimal(c.remainingAmount,0,'POINT',0,'COMMA') + ' ₫'}"></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${c.status.name()=='PENDING_APPROVAL'}" class="alert alert-warning py-2 px-3 small mb-3">
+                        Hồ sơ đang chờ quản trị viên duyệt. Sau khi được duyệt, bạn có thể đóng tiền trả trước và từng kỳ qua VNPAY ngay tại bảng bên dưới.
+                    </div>
+
+                    <div class="table-responsive" th:if="${c.schedules != null and !#lists.isEmpty(c.schedules)}">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Khoản / Kỳ</th>
+                                <th>Ngày đến hạn</th>
+                                <th class="text-end">Số tiền</th>
+                                <th>Trạng thái</th>
+                                <th>Thanh toán</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!-- Dòng Trả trước cho hợp đồng đã tạo trước khi có kỳ 0 -->
+                            <tr th:if="${c.downPaymentAmount.signum() > 0 and !hasDpRow}" class="table-warning">
+                                <td class="fw-bold text-primary">Trả trước</td>
+                                <td th:text="${c.createdAt != null ? #temporals.format(c.createdAt,'dd/MM/yyyy') : 'Ngay khi duyệt'}"></td>
+                                <td class="text-end fw-bold text-danger" th:text="${#numbers.formatDecimal(c.downPaymentAmount,0,'POINT',0,'COMMA') + ' ₫'}"></td>
+                                <td><span class="badge text-bg-warning">Chưa đóng</span></td>
+                                <td>
+                                    <form th:if="${c.status.name()=='ACTIVE' and vnpayEnabled}"
+                                          th:action="@{/account/installments/{cid}/down-payment/vnpay(cid=${c.id})}"
+                                          method="post" style="margin:0">
+                                        <button type="submit" class="btn btn-warning btn-sm fw-bold text-nowrap">
+                                            <span class="material-symbols-outlined me-1" style="font-size:15px;vertical-align:-3px">payments</span>
+                                            <span>Đóng trả trước VNPAY</span>
+                                        </button>
+                                    </form>
+                                    <span th:unless="${c.status.name()=='ACTIVE' and vnpayEnabled}" class="text-secondary">—</span>
+                                </td>
+                            </tr>
+                            <tr th:each="s : ${c.schedules}" th:classappend="${s.installmentNo == 0} ? 'table-warning' : ''">
+                                <td class="fw-semibold" th:classappend="${s.installmentNo == 0} ? 'text-primary fw-bold' : ''"
+                                    th:text="${s.installmentNo == 0 ? 'Trả trước' : 'Kỳ ' + s.installmentNo}"></td>
+                                <td th:text="${#temporals.format(s.dueDate,'dd/MM/yyyy')}"></td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(s.dueAmount,0,'POINT',0,'COMMA') + ' ₫'}"></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${s.status.name()=='PAID' ? 'text-bg-success' : (s.status.name()=='OVERDUE' ? 'text-bg-danger' : 'text-bg-secondary')}"
+                                          th:text="${s.status.name()=='PAID' ? 'Đã đóng' : (s.status.name()=='OVERDUE' ? 'Quá hạn' : 'Chưa đóng')}"></span>
+                                </td>
+                                <td>
+                                    <div th:if="${s.status.name()=='PAID'}" class="text-success small">
+                                        <span class="fw-semibold" th:text="${s.paidAt != null ? #temporals.format(s.paidAt,'dd/MM/yyyy HH:mm') : 'Đã thanh toán'}"></span>
+                                        <span class="text-secondary d-block font-monospace" th:if="${s.paymentRef}" th:text="${s.paymentRef}"></span>
+                                    </div>
+                                    <form th:if="${c.status.name()=='ACTIVE' and s.status.name()!='PAID' and vnpayEnabled}"
+                                          th:action="@{/account/installments/{cid}/schedules/{sid}/vnpay(cid=${c.id},sid=${s.id})}"
+                                          method="post" style="margin:0">
+                                        <button type="submit" class="btn btn-sm fw-semibold text-nowrap"
+                                                th:classappend="${s.installmentNo == 0 ? 'btn-warning fw-bold' : 'btn-primary'}">
+                                            <span class="material-symbols-outlined me-1" style="font-size:15px;vertical-align:-3px">payments</span>
+                                            <span th:text="${s.installmentNo == 0 ? 'Đóng trả trước VNPAY' : 'Đóng qua VNPAY'}"></span>
+                                        </button>
+                                    </form>
+                                    <span th:if="${c.status.name()!='ACTIVE' and s.status.name()!='PAID'}" class="text-secondary">—</span>
+                                    <span th:if="${c.status.name()=='ACTIVE' and s.status.name()!='PAID' and !vnpayEnabled}" class="text-secondary">Chờ bật VNPAY</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

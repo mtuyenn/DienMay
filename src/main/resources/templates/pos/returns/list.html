@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Phiếu trả hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/pos/invoices}">Bán hàng &amp; Hóa đơn</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Phiếu trả hàng</span>
+    </nav>
+
+    <!-- Header (Stitch f34f2b7ff182405385a150fef3ddb63f) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Phiếu trả hàng</h1>
+                <span class="erp-m-pill" th:text="${'Tổng: ' + page.totalElements + ' phiếu'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Tra cứu phiếu trả hàng, hủy hóa đơn và hoàn tiền theo chi nhánh.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="erp-m-btn-primary" th:href="@{/pos/invoices}">
+                <span class="material-symbols-outlined" style="font-size:18px">receipt_long</span>
+                <span>Chọn hóa đơn để trả hàng</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Branch Filter (ADMIN only) -->
+    <section class="erp-m-card" sec:authorize="hasRole('ADMIN')">
+        <form method="get" th:action="@{/pos/returns}" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="branchId" class="erp-m-label">Chi nhánh</label>
+                <select class="form-select erp-m-select" id="branchId" name="branchId">
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == branchId}"></option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">Lọc</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Hóa đơn gốc</th>
+                    <th>Loại chứng từ</th>
+                    <th>Ngày giờ</th>
+                    <th class="text-end">Tổng hoàn</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${page.content}">
+                    <td>
+                        <a class="erp-m-code-badge text-decoration-none" th:href="@{/pos/returns/{id}(id=${r.id})}" th:text="${r.code}"></a>
+                    </td>
+                    <td class="fw-semibold font-monospace" th:text="${r.invoiceCode}"></td>
+                    <td>
+                        <span class="erp-m-status"
+                              th:classappend="${r.type.name() == 'FULL_CANCEL' ? 'erp-m-status-danger' : 'erp-m-status-warning'}"
+                              th:text="${r.type.name() == 'FULL_CANCEL' ? 'Hủy hóa đơn' : 'Trả hàng'}"></span>
+                    </td>
+                    <td class="text-secondary text-nowrap" th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="text-end fw-bold text-danger text-nowrap" th:text="${#numbers.formatDecimal(r.refundTotal,1,'POINT',0,'COMMA')+' đ'}"></td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/pos/returns/{id}(id=${r.id})}">Chi tiết</a>
+                    </td>
+                </tr>
+                <tr th:if="${page.empty}">
+                    <td colspan="6" class="text-center text-secondary py-5">Chưa có phiếu trả hàng.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${page.empty}" class="erp-m-mobile-item text-center text-secondary py-4">Chưa có phiếu trả hàng.</div>
+        <article class="erp-m-mobile-item" th:each="r : ${page.content}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <a class="erp-m-code-badge text-decoration-none" th:href="@{/pos/returns/{id}(id=${r.id})}" th:text="${r.code}"></a>
+                <span class="erp-m-status"
+                      th:classappend="${r.type.name() == 'FULL_CANCEL' ? 'erp-m-status-danger' : 'erp-m-status-warning'}"
+                      th:text="${r.type.name() == 'FULL_CANCEL' ? 'Hủy hóa đơn' : 'Trả hàng'}"></span>
+            </div>
+            <div class="small fw-semibold mb-1" th:text="${'Hóa đơn: ' + r.invoiceCode}"></div>
+            <div class="small text-secondary mb-2" th:text="${#temporals.format(r.createdAt,'dd/MM/yyyy HH:mm')}"></div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <strong class="text-danger" th:text="${#numbers.formatDecimal(r.refundTotal,1,'POINT',0,'COMMA')+' đ'}"></strong>
+                <a class="btn btn-sm btn-outline-primary" th:href="@{/pos/returns/{id}(id=${r.id})}">Chi tiết</a>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pagination -->
+    <nav th:if="${page.totalPages > 1}" aria-label="Phân trang phiếu trả hàng">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" th:if="${page.hasPrevious()}">
+                <a class="page-link" th:href="@{/pos/returns(page=${page.number-1},branchId=${branchId})}">Trước</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${(page.number+1)+' / '+page.totalPages}"></span>
+            </li>
+            <li class="page-item" th:if="${page.hasNext()}">
+                <a class="page-link" th:href="@{/pos/returns(page=${page.number+1},branchId=${branchId})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+</body>
+</html>

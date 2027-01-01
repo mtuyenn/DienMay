@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Vui lòng thử lại sau')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-5 warranty-shell">
+    <section class="war-429-card">
+        <div class="war-429-icon">
+            <span class="material-symbols-outlined" style="font-size:38px">speed</span>
+        </div>
+        <div>
+            <span class="war-429-code">HTTP 429 · GIỚI HẠN TẦN SUẤT</span>
+        </div>
+        <h1 class="h3 fw-bold mb-2">Bạn đang tra cứu quá nhanh</h1>
+        <p class="text-secondary mb-4">Hệ thống tạm giới hạn số lượt tra cứu bảo hành công khai để bảo vệ an toàn dữ liệu. Vui lòng chờ một phút rồi thử lại.</p>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a class="btn btn-primary fw-bold px-4" th:href="@{/warranty}">
+                <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">refresh</span>
+                <span>Quay lại tra cứu bảo hành</span>
+            </a>
+            <a class="btn btn-outline-secondary fw-semibold px-4" th:href="@{/}">Về trang chủ</a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

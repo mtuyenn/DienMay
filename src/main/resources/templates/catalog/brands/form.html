@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Thông tin thương hiệu')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin/catalog/brands}">Thương hiệu</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${id == null ? 'Thêm thương hiệu' : 'Sửa thương hiệu'}"></span>
+    </nav>
+
+    <!-- Header (Stitch fba83c7dc3794580b712fe25d75d8241) -->
+    <header class="erp-m-header">
+        <div>
+            <h1 class="erp-m-title" th:text="${id == null ? 'Thêm thương hiệu' : 'Sửa thương hiệu'}"></h1>
+            <p class="erp-m-subtitle">Cập nhật tên thương hiệu hiển thị trên danh mục sản phẩm.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/admin/catalog/brands}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Quay lại</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form th:action="@{${id == null ? '/admin/catalog/brands' : '/admin/catalog/brands/' + id}}"
+                  th:object="${form}" method="post" class="erp-m-card">
+                <div class="erp-m-card-head">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">sell</span>
+                        </span>
+                        <div>
+                            <h2 class="erp-m-card-title">Thông tin cơ bản</h2>
+                            <p class="erp-m-card-sub">Tên thương hiệu không được trùng lặp trong hệ thống.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="name" class="erp-m-label">Tên thương hiệu <span class="text-danger">*</span></label>
+                    <input id="name" th:field="*{name}" class="form-control erp-m-input" th:errorclass="is-invalid" maxlength="100" required placeholder="VD: Samsung, LG, Sony, Panasonic...">
+                    <div class="invalid-feedback" th:errors="*{name}"></div>
+                </div>
+
+                <div class="erp-m-form-footer">
+                    <a th:href="@{/admin/catalog/brands}" class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="erp-m-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size:18px">save</span>
+                        <span>Lưu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">verified_user</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Toàn vẹn danh mục</h2>
+                    </div>
+                </div>
+                <p class="small text-secondary mb-0">Hệ thống bảo vệ dữ liệu liên kết: không thể xóa thương hiệu đang được gán cho sản phẩm đã tạo.</p>
+            </div>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

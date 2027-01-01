@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Chi tiết đơn hàng')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb">
+        <a th:href="@{/}">Trang chủ</a>
+        <th:block th:unless="${guestOrder}">
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <a th:href="@{/account}">Tài khoản</a>
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <a th:href="@{/account/orders}">Đơn hàng của tôi</a>
+        </th:block>
+        <th:block th:if="${guestOrder}">
+            <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+            <span>Xác nhận đơn hàng</span>
+        </th:block>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="b2-breadcrumb-active" th:text="${order.code}"></span>
+    </nav>
+
+    <!-- Order Header Bar -->
+    <section class="acct-header-card mb-4">
+        <div class="ord-detail-top">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h1 class="acct-page-title mb-0">Đơn <span th:text="${order.code}"></span></h1>
+                    <b th:replace="~{storefront/orders/fragments :: status(${order.status})}"></b>
+                </div>
+                <p class="acct-page-sub mb-0" th:if="${order.expiresAt!=null}">
+                    <span class="material-symbols-outlined text-warning me-1" style="font-size:17px;vertical-align:-3px">timer</span>
+                    Hạn giữ hàng: <time class="fw-semibold" th:text="${#temporals.format(order.expiresAt,'dd/MM/yyyy HH:mm:ss')}"></time> (giờ Việt Nam).
+                    <strong class="ord-countdown-pill ms-1" data-countdown th:attr="data-expires-millis=${expiresMillis}"></strong>
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:unless="${guestOrder}" class="btn btn-outline-secondary btn-sm fw-semibold" th:href="@{/account/orders}">
+                    <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">arrow_back</span>
+                    <span>Đơn hàng của tôi</span>
+                </a>
+                <a th:if="${guestOrder}" class="btn btn-outline-primary btn-sm fw-semibold" th:href="@{/order-lookup}">
+                    <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">receipt_long</span>
+                    <span>Lịch sử đơn theo SĐT</span>
+                </a>
+                <a th:if="${guestOrder}" class="btn btn-outline-secondary btn-sm fw-semibold" th:href="@{/products}">
+                    <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">storefront</span>
+                    <span>Tiếp tục mua sắm</span>
+                </a>
+                <a class="btn btn-danger btn-sm fw-bold" th:if="${order.status.name()=='PENDING_PAYMENT' and onlinePaymentEnabled}" th:href="@{/checkout/pay/{code}(code=${order.code})}">
+                    <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">payments</span>
+                    <span th:text="${vnpaySandboxMode ? 'Thanh toán qua VNPAY' : 'Thanh toán online mô phỏng'}"></span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+        <!-- Left Column: Items & Status History -->
+        <section class="col-lg-8">
+            <!-- Product Items Card -->
+            <div class="acct-section-card mb-4">
+                <div class="acct-section-head">
+                    <div class="acct-section-icon">
+                        <span class="material-symbols-outlined">devices</span>
+                    </div>
+                    <div>
+                        <h2 class="acct-section-title">Danh sách thiết bị đặt mua</h2>
+                        <p class="acct-section-sub" th:text="${#lists.size(order.items) + ' sản phẩm chính hãng'}"></p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle ord-items-table mb-0">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-center">Số lượng</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="line : ${order.items}">
+                            <td class="fw-semibold">
+                                <div th:text="${line.name}"></div>
+                                <div th:if="${order.status.name() == 'COMPLETED' and line.serials != null and !#lists.isEmpty(line.serials)}"
+                                     class="d-flex flex-column gap-1 mt-2">
+                                    <div th:each="sn : ${line.serials}" class="dmx-ord-serial-row">
+                                        <span class="dmx-ord-serial-badge">
+                                            <span class="material-symbols-outlined">qr_code_2</span>
+                                            <span>Serial/IMEI: <strong th:text="${sn}"></strong></span>
+                                        </span>
+                                        <button type="button" class="dmx-ord-serial-copy" th:attr="data-copy=${sn}"
+                                                onclick="navigator.clipboard&&navigator.clipboard.writeText(this.dataset.copy);this.textContent='Đã chép';setTimeout(()=>this.textContent='Sao chép',1500);">
+                                            Sao chép
+                                        </button>
+                                        <form th:action="@{/warranty}" method="post" style="margin:0;display:inline">
+                                            <input type="hidden" name="serialNo" th:value="${sn}">
+                                            <button type="submit" class="dmx-ord-serial-warr">
+                                                <span class="material-symbols-outlined">verified_user</span>
+                                                <span>Kiểm tra bảo hành</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge text-bg-light border px-2 py-1" th:text="${line.quantity}"></span>
+                            </td>
+                            <td class="text-end text-secondary" th:text="${#numbers.formatDecimal(line.unitPrice,1,'POINT',0,'COMMA')+' đ'}"></td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(line.lineTotal,1,'POINT',0,'COMMA')+' đ'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="ord-summary-bar mt-3">
+                    <span class="fw-semibold">Tổng đơn:</span>
+                    <b class="ord-grand-total" th:text="${#numbers.formatDecimal(order.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></b>
+                </div>
+            </div>
+
+            <!-- Status History Timeline Card -->
+            <div class="acct-section-card">
+                <div class="acct-section-head">
+                    <div class="acct-section-icon acct-section-icon-teal">
+                        <span class="material-symbols-outlined">history</span>
+                    </div>
+                    <div>
+                        <h2 class="acct-section-title">Lịch sử trạng thái</h2>
+                        <p class="acct-section-sub">Mốc thời gian xử lý thực tế được đồng bộ từ hệ thống Thế Giới Điện Máy.</p>
+                    </div>
+                </div>
+
+                <ul class="ord-history-list">
+                    <li class="ord-history-item" th:each="event : ${order.history}">
+                        <span class="ord-history-dot"></span>
+                        <div class="ord-history-body">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span th:replace="~{storefront/orders/fragments :: status(${event.toStatus})}"></span>
+                                <time class="small text-secondary" th:text="${#temporals.format(event.changedAt,'dd/MM/yyyy HH:mm:ss')}"></time>
+                            </div>
+                            <div class="small">
+                                <span class="fw-semibold" th:text="${event.actor}"></span>
+                                <span th:if="${event.note}" class="text-secondary" th:text="${' — '+event.note}"></span>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Right Column: Delivery, Payment & Actions -->
+        <aside class="col-lg-4">
+            <!-- Delivery Info Card -->
+            <div class="acct-section-card mb-4">
+                <div class="acct-section-head mb-3">
+                    <div class="acct-section-icon">
+                        <span class="material-symbols-outlined">location_on</span>
+                    </div>
+                    <div>
+                        <h2 class="acct-section-title">Nhận hàng</h2>
+                        <p class="acct-section-sub" th:text="${order.deliveryType.name()=='PICKUP'?'Nhận tại cửa hàng':'Giao tận nơi'}"></p>
+                    </div>
+                </div>
+
+                <dl class="ord-info-list mb-0">
+                    <div>
+                        <dt>Chi nhánh xử lý</dt>
+                        <dd><b th:text="${order.branchName}"></b></dd>
+                    </div>
+                    <div>
+                        <dt>Người nhận</dt>
+                        <dd th:text="${order.receiverName+' · '+order.receiverPhone}"></dd>
+                    </div>
+                    <div th:if="${order.deliveryAddress != null and !#strings.isEmpty(order.deliveryAddress)}">
+                        <dt>Địa chỉ nhận hàng</dt>
+                        <dd th:text="${order.deliveryAddress}"></dd>
+                    </div>
+                    <div th:if="${order.shippingCarrier != null and !#strings.isEmpty(order.shippingCarrier)}">
+                        <dt>Đơn vị vận chuyển</dt>
+                        <dd class="fw-semibold text-primary" th:text="${order.shippingCarrier}"></dd>
+                    </div>
+                    <div th:if="${order.trackingCode != null and !#strings.isEmpty(order.trackingCode)}">
+                        <dt>Mã vận đơn</dt>
+                        <dd>
+                            <span class="font-monospace fw-bold" th:text="${order.trackingCode}"></span>
+                            <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-decoration-none"
+                                    th:attr="data-copy=${order.trackingCode}"
+                                    onclick="navigator.clipboard&&navigator.clipboard.writeText(this.dataset.copy);this.textContent='Đã chép';setTimeout(()=>this.textContent='Sao chép',1500);">
+                                Sao chép
+                            </button>
+                            <div class="small text-secondary" th:if="${order.shippedAt}"
+                                 th:text="${'Bàn giao lúc ' + #temporals.format(order.shippedAt,'dd/MM/yyyy HH:mm')}"></div>
+                        </dd>
+                    </div>
+                    <div th:if="${order.note}">
+                        <dt>Ghi chú</dt>
+                        <dd class="ord-note-box" th:text="${order.note}"></dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Payment & Actions Card -->
+            <div class="acct-section-card">
+                <div class="acct-section-head mb-3">
+                    <div class="acct-section-icon acct-section-icon-red">
+                        <span class="material-symbols-outlined">payments</span>
+                    </div>
+                    <div>
+                        <h2 class="acct-section-title">Thanh toán &amp; Thao tác</h2>
+                        <p class="acct-section-sub">Chỉ hiển thị thao tác hợp lệ theo trạng thái đơn.</p>
+                    </div>
+                </div>
+
+                <dl class="ord-info-list mb-3">
+                    <div>
+                        <dt>Tiền hàng</dt>
+                        <dd th:text="${#numbers.formatDecimal(order.subtotal,1,'POINT',0,'COMMA')+' đ'}"></dd>
+                    </div>
+                    <div th:if="${order.discountAmount != null and order.discountAmount.signum() > 0}">
+                        <dt th:text="${'Giảm giá' + (order.voucherCode != null ? ' (' + order.voucherCode + ')' : '')}"></dt>
+                        <dd class="text-success fw-semibold" th:text="${'-' + #numbers.formatDecimal(order.discountAmount,1,'POINT',0,'COMMA')+' đ'}"></dd>
+                    </div>
+                    <div>
+                        <dt>Tổng thực trả</dt>
+                        <dd class="fw-bold text-danger" th:text="${#numbers.formatDecimal(order.totalAmount,1,'POINT',0,'COMMA')+' đ'}"></dd>
+                    </div>
+                    <div>
+                        <dt>Hình thức thanh toán</dt>
+                        <dd class="fw-semibold" th:text="${order.paymentMethod.name()=='ONLINE'?'Trực tuyến':(order.paymentMethod.name()=='COD'?'COD':'Tại cửa hàng')}"></dd>
+                    </div>
+                    <div th:if="${order.paymentStatus!=null}">
+                        <dt>Trạng thái thu tiền</dt>
+                        <dd>
+                            <span class="badge text-bg-success" th:if="${order.paymentStatus=='PAID' and order.status.name()!='CANCELLED' and order.status.name()!='EXPIRED'}"
+                                  th:text="${'Đã thu tiền'}"></span>
+                            <span class="badge text-bg-warning" th:if="${order.paymentStatus=='PAID' and (order.status.name()=='CANCELLED' or order.status.name()=='EXPIRED')}">Đã hủy hoặc hết hạn, chưa hoàn qua cổng</span>
+                            <span class="badge text-bg-secondary" th:unless="${order.paymentStatus=='PAID'}"
+                                  th:text="${'Đã hoàn tiền'}"></span>
+                        </dd>
+                    </div>
+                    <div th:if="${order.paymentStatus!=null}">
+                        <dt>Số tiền ghi nhận</dt>
+                        <dd class="fw-bold text-danger" th:text="${#numbers.formatDecimal(order.paidAmount,1,'POINT',0,'COMMA')+' đ'}"></dd>
+                    </div>
+                </dl>
+
+                <a class="btn btn-primary w-100 fw-bold mb-3" th:if="${order.status.name()=='PENDING_PAYMENT' and onlinePaymentEnabled}" th:href="@{/checkout/pay/{code}(code=${order.code})}">
+                    <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">qr_code_2</span>
+                    <span th:text="${vnpaySandboxMode ? 'Thanh toán qua VNPAY' : 'Thanh toán online mô phỏng'}"></span>
+                </a>
+
+                <!-- Khách xác nhận đã nhận được hàng (đơn đã thanh toán ONLINE đang giao) -->
+                <form th:if="${order.status.name()=='SHIPPING' and order.paymentMethod.name()=='ONLINE' and order.paymentStatus=='PAID'}"
+                      th:action="@{/orders/{code}/confirm-received(code=${order.code})}"
+                      method="post" data-lock-submit class="p-3 rounded-3 border border-success-subtle bg-success-subtle bg-opacity-25 mb-3">
+                    <div class="small fw-semibold text-success-emphasis mb-2">
+                        <span class="material-symbols-outlined me-1" style="font-size:17px;vertical-align:-3px">inventory</span>
+                        Đã nhận thiết bị nguyên vẹn?
+                    </div>
+                    <p class="small text-secondary mb-2">Bấm xác nhận để hoàn tất đơn hàng, xuất hóa đơn và kích hoạt bảo hành điện tử theo Serial/IMEI.</p>
+                    <button class="btn btn-success w-100 fw-bold" type="submit">
+                        <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">check_circle</span>
+                        <span>Đã nhận được hàng</span>
+                    </button>
+                </form>
+
+                <!-- Ghi chú khi đơn COD đang giao -->
+                <div th:if="${order.status.name()=='SHIPPING' and order.paymentMethod.name()=='COD'}"
+                     class="p-3 rounded-3 border border-primary-subtle bg-primary-subtle bg-opacity-10 small text-secondary mb-3">
+                    <strong class="text-primary d-block mb-1">Đơn hàng đang trên đường giao</strong>
+                    Vui lòng kiểm tra thiết bị nguyên seal và thanh toán COD khi nhận hàng.
+                </div>
+
+                <form th:if="${order.status.name()=='PENDING_PAYMENT'||order.status.name()=='PLACED'}"
+                      th:action="${guestOrder} ? @{/checkout/orders/{code}/cancel(code=${order.code})} : @{/orders/{code}/cancel(code=${order.code})}"
+                      method="post" data-lock-submit class="ord-cancel-box">
+                    <label for="reason" class="auth-label mb-1">Lý do hủy (tùy chọn)</label>
+                    <textarea name="reason" id="reason" class="form-control auth-input-plain mb-2" maxlength="255" rows="2" placeholder="Nhập lý do hủy đơn nếu có..."></textarea>
+                    <button class="btn btn-outline-danger w-100 fw-semibold" type="submit">
+                        <span class="material-symbols-outlined me-1" style="font-size:18px;vertical-align:-4px">cancel</span>
+                        <span>Hủy đơn và nhả hàng</span>
+                    </button>
+                </form>
+
+                <div class="ord-cancelled-note mt-3" th:if="${order.cancelledReason}">
+                    <div class="small fw-bold text-danger mb-1">Lý do hủy đơn:</div>
+                    <p class="small text-secondary mb-0" th:text="${order.cancelledReason}"></p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script th:src="@{/js/orders.js}" defer></script>
+</body>
+</html>

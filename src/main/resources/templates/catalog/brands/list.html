@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quản lý thương hiệu')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page"
+      th:with="totalBrands=${#lists.size(items)}">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Quản lý thương hiệu</span>
+    </nav>
+
+    <!-- Header (Stitch 709223c4e6e1480ba66439846b39d9af) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Quản lý thương hiệu</h1>
+                <span class="erp-m-pill" th:text="${totalBrands + ' thương hiệu'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Quản lý danh sách thương hiệu phân phối chính hãng trong hệ thống Thế Giới Điện Máy.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/admin/catalog/brands/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>
+                <span>Thêm thương hiệu</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Real KPI Summary -->
+    <section class="erp-m-kpi-grid">
+        <div class="erp-m-kpi-card">
+            <div class="erp-m-kpi-top">
+                <span class="erp-m-kpi-label">Tổng thương hiệu</span>
+                <span class="erp-m-kpi-icon">
+                    <span class="material-symbols-outlined" style="font-size:20px">sell</span>
+                </span>
+            </div>
+            <div class="erp-m-kpi-val" th:text="${totalBrands}">0</div>
+            <div class="erp-m-kpi-sub">Thương hiệu sẵn sàng gán cho sản phẩm</div>
+        </div>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Tên thương hiệu</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${items}">
+                    <td><span class="erp-m-code-badge" th:text="${'#' + item.id}"></span></td>
+                    <td class="fw-bold" th:text="${item.name}"></td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/admin/catalog/brands/{id}/edit(id=${item.id})}" class="btn btn-sm btn-outline-primary me-1"
+                           onclick="return confirm('Bạn muốn sửa thông tin này?')">Sửa</a>
+                        <form th:action="@{/admin/catalog/brands/{id}/delete(id=${item.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Bạn chắc chắn muốn xóa?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(items)}">
+                    <td colspan="3" class="text-center text-secondary py-5">Chưa có dữ liệu.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${#lists.isEmpty(items)}" class="erp-m-mobile-item text-center text-secondary py-4">Chưa có dữ liệu.</div>
+        <article class="erp-m-mobile-item" th:each="item : ${items}">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span class="erp-m-code-badge" th:text="${'#' + item.id}"></span>
+            </div>
+            <div class="fw-bold mb-3" th:text="${item.name}"></div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a th:href="@{/admin/catalog/brands/{id}/edit(id=${item.id})}" class="btn btn-sm btn-outline-primary flex-fill"
+                   onclick="return confirm('Bạn muốn sửa thông tin này?')">Sửa</a>
+                <form th:action="@{/admin/catalog/brands/{id}/delete(id=${item.id})}" method="post" class="flex-fill"
+                      onsubmit="return confirm('Bạn chắc chắn muốn xóa?')" style="margin:0">
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Xóa</button>
+                </form>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head(${post.title})}"></head>
+<body class="storefront-body">
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container py-4 pb-5">
+    <nav aria-label="Breadcrumb" class="mb-3 small">
+        <a th:href="@{/}" class="text-decoration-none">Trang chủ</a>
+        <span class="mx-1 text-secondary">/</span>
+        <a th:href="@{/tin-tuc}" class="text-decoration-none">Tin tức &amp; Khuyến mãi</a>
+        <span class="mx-1 text-secondary">/</span>
+        <span class="text-secondary" th:text="${post.categoryBadge}"></span>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <article class="bg-white rounded-4 shadow-sm border p-3 p-md-4 p-lg-5">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="badge rounded-pill text-bg-danger px-3 py-2" th:text="${post.categoryBadge}"></span>
+                    <span class="small text-secondary" th:text="${post.publishedDate}"></span>
+                    <span class="small text-secondary">·</span>
+                    <span class="small text-secondary" th:text="${post.readTime}"></span>
+                </div>
+
+                <h1 class="h2 fw-bold mb-3" style="line-height:1.3;color:#102443;" th:text="${post.title}"></h1>
+                <p class="lead fs-6 text-secondary mb-4" style="line-height:1.65;" th:text="${post.summary}"></p>
+
+                <div class="rounded-4 overflow-hidden mb-4 border" style="aspect-ratio:16/9;background:#f1f5f9;">
+                    <img th:src="${post.coverImage}" th:alt="${post.title}" class="w-100 h-100" style="object-fit:cover;">
+                </div>
+
+                <!-- Highlights Box -->
+                <div class="rounded-3 p-3 p-md-4 mb-4" style="background:#f0f6ff;border:1px solid #cfe0fc;"
+                     th:if="${post.highlights != null and not #lists.isEmpty(post.highlights)}">
+                    <h2 class="h6 fw-bold text-primary mb-2">Điểm nổi bật của chương trình</h2>
+                    <ul class="mb-0 ps-3 d-flex flex-column gap-2">
+                        <li th:each="item : ${post.highlights}" class="small text-dark" style="line-height:1.55;" th:text="${item}"></li>
+                    </ul>
+                </div>
+
+                <!-- Copyable Voucher Banner -->
+                <div class="rounded-3 p-3 p-md-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3"
+                     style="background:linear-gradient(95deg,#fff5f5 0%,#fffbeb 100%);border:1.5px dashed #f87171;"
+                     th:if="${post.voucherCode != null}">
+                    <div>
+                        <div class="small fw-bold text-danger text-uppercase">Mã giảm giá áp dụng ngay</div>
+                        <div class="fs-4 fw-bold font-monospace text-dark" id="blogVoucherCode" th:text="${post.voucherCode}"></div>
+                        <div class="small text-secondary" th:if="${post.voucherNote != null}" th:text="${post.voucherNote}"></div>
+                    </div>
+                    <button type="button" class="btn btn-danger fw-semibold px-3" id="btnCopyVoucher"
+                            th:attr="data-code=${post.voucherCode}">
+                        Sao chép mã
+                    </button>
+                </div>
+
+                <!-- Body Paragraphs -->
+                <div class="d-flex flex-column gap-3 mb-4">
+                    <p th:each="para : ${post.paragraphs}" class="mb-0 text-dark" style="font-size:15.5px;line-height:1.75;" th:text="${para}"></p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                    <a th:href="${post.ctaUrl}" class="btn btn-primary fw-semibold px-4" th:text="${post.ctaLabel}"></a>
+                    <a th:href="@{/tin-tuc}" class="btn btn-outline-secondary px-3">← Quay lại danh sách tin</a>
+                </div>
+            </article>
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="bg-white rounded-4 shadow-sm border p-3 p-md-4 mb-4">
+                <h2 class="h6 fw-bold mb-3" style="color:#102443;">Chương trình khuyến mãi khác</h2>
+                <div class="d-flex flex-column gap-3">
+                    <a th:each="rel : ${relatedPosts}" th:href="@{/tin-tuc/{slug}(slug=${rel.slug})}"
+                       class="d-flex gap-3 text-decoration-none text-dark align-items-start pb-3 border-bottom">
+                        <img th:src="${rel.coverImage}" th:alt="${rel.title}" class="rounded-3 flex-shrink-0"
+                             style="width:92px;height:68px;object-fit:cover;">
+                        <div class="min-w-0">
+                            <span class="badge text-bg-light border text-primary mb-1" style="font-size:10px;" th:text="${rel.categoryBadge}"></span>
+                            <div class="small fw-bold" style="line-height:1.35;" th:text="${rel.title}"></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="rounded-4 p-4 text-white" style="background:#083f90;">
+                <h2 class="h6 fw-bold mb-2">Cần tư vấn nhanh sản phẩm?</h2>
+                <p class="small opacity-90 mb-3">Đội ngũ Thế Giới Điện Máy hỗ trợ chọn mẫu phù hợp, hướng dẫn trả góp và tra cứu bảo hành điện tử.</p>
+                <a th:href="@{/products}" class="btn btn-warning text-dark fw-bold w-100">Xem toàn bộ sản phẩm</a>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script>
+(() => {
+    const btn = document.getElementById('btnCopyVoucher');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+        const code = btn.dataset.code || '';
+        try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = 'Đã sao chép: ' + code;
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-success');
+        } catch {
+            btn.textContent = 'Mã: ' + code;
+        }
+    });
+})();
+</script>
+</body>
+</html>

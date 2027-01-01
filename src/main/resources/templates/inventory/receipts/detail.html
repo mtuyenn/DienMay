@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Chi tiết phiếu nhập')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page erp-a4-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb no-print" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/inventory/receipts}">Phiếu nhập kho</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${detail.receipt.code}"></span>
+    </nav>
+
+    <!-- Header (Stitch ce1cc6598f014a679bf1aeb082a39245) -->
+    <header class="erp-m-header no-print">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title" th:text="${detail.receipt.code}"></h1>
+                <span th:if="${detail.receipt.status == 'COMPLETED'}" class="erp-m-status erp-m-status-active">Đã hoàn tất</span>
+                <span th:if="${detail.receipt.status == 'DRAFT'}" class="badge text-bg-warning">Nháp · v<span th:text="${detail.receipt.version}"></span></span>
+                <span th:if="${detail.receipt.status == 'CANCELLED'}" class="badge text-bg-secondary">Đã hủy</span>
+            </div>
+            <p th:if="${detail.receipt.status == 'COMPLETED'}" class="erp-m-subtitle">Phiếu đã hoàn tất, không sửa/xóa. Sai sót phải xử lý qua nghiệp vụ điều chỉnh/kiểm kê.</p>
+            <p th:if="${detail.receipt.status == 'DRAFT'}" class="erp-m-subtitle">Phiếu đang ở trạng thái Nháp — chưa tăng tồn kho và chưa đăng ký Serial chính thức.</p>
+            <p th:if="${detail.receipt.status == 'CANCELLED'}" class="erp-m-subtitle">Phiếu nháp đã bị hủy, không ảnh hưởng tồn kho.</p>
+        </div>
+        <div class="erp-m-actions flex-wrap">
+            <a th:href="@{/inventory/receipts}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Về danh sách</span>
+            </a>
+            <a th:if="${detail.receipt.status == 'DRAFT'}" th:href="@{/inventory/receipts/{id}/edit(id=${detail.receipt.id})}" class="btn btn-warning fw-semibold">
+                Tiếp tục sửa nháp
+            </a>
+            <button th:if="${detail.receipt.status == 'COMPLETED'}" type="button" id="print-receipt-a4" class="erp-m-btn-primary" onclick="window.print()">
+                <span class="material-symbols-outlined" style="font-size:18px">print</span>
+                <span>In phiếu nhập (A4)</span>
+            </button>
+        </div>
+    </header>
+
+    <section th:if="${detail.receipt.status == 'DRAFT'}" class="erp-m-card receipt-checks no-print mb-3" aria-labelledby="receipt-check-title">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+            <div>
+                <h2 id="receipt-check-title" class="h6 fw-bold mb-1">Kiểm tra giao nhận</h2>
+                <p class="small mb-0" id="receipt-check-hint" th:classappend="${readiness.ready() ? 'text-success' : 'text-secondary'}"
+                   th:text="${readiness.ready() ? 'Đã đủ tệp và hai chữ ký. Kiểm tra lại hàng hóa trước khi hoàn tất.' : 'Chọn mục còn thiếu bên dưới để bổ sung trước khi nhập kho.'}"></p>
+            </div>
+            <form method="post" th:action="@{/inventory/receipts/{id}/complete(id=${detail.receipt.id})}"
+                  onsubmit="return window.confirm('Hoàn tất nhập kho sẽ tăng tồn, đăng ký Serial/IMEI và khóa phiếu cùng các tệp và chữ ký. Tiếp tục?');">
+                <input type="hidden" name="expectedVersion" th:value="${detail.receipt.version}">
+                <input type="hidden" name="completeToken" th:value="${completeToken}">
+                <button type="submit" id="complete-draft-btn" class="erp-m-btn-primary" th:disabled="${!readiness.ready()}" aria-describedby="receipt-check-hint">
+                    <span class="material-symbols-outlined" aria-hidden="true" th:text="${readiness.ready() ? 'check_circle' : 'lock'}"></span>
+                    Hoàn tất nhập kho
+                </button>
+            </form>
+        </div>
+        <div class="receipt-check-list">
+            <a href="#receipt-files" th:classappend="${readiness.hasAttachment() ? 'is-done' : ''}">
+                <span>Ảnh hoặc chứng từ NCC</span>
+                <strong th:text="${readiness.hasAttachment() ? (#lists.size(attachments) + ' tệp') : 'Cần ít nhất 1 tệp'}"></strong>
+            </a>
+            <a href="#sign-deliverer" th:classappend="${readiness.delivererSigned() ? 'is-done' : ''}">
+                <span>Bên giao hàng</span>
+                <strong th:text="${readiness.delivererSigned() ? 'Đã ký' : (resignDeliverer ? 'Cần ký lại' : 'Chưa ký')}"></strong>
+            </a>
+            <a href="#sign-receiver" th:classappend="${readiness.receiverSigned() ? 'is-done' : ''}">
+                <span>Bên nhận hàng</span>
+                <strong th:text="${readiness.receiverSigned() ? 'Đã ký' : (resignReceiver ? 'Cần ký lại' : 'Chưa ký')}"></strong>
+            </a>
+        </div>
+    </section>
+
+    <div th:if="${detail.receipt.status == 'CANCELLED' && detail.cancelReason != null}" class="alert alert-secondary no-print mb-3">
+        <strong>Lý do hủy:</strong> <span th:text="${detail.cancelReason}"></span>
+        <span th:if="${detail.cancelledByName}" class="ms-2 small" th:text="${'(' + detail.cancelledByName + ')'}"></span>
+    </div>
+
+    <article class="erp-a4-paper">
+        <!-- Print-only formal A4 header -->
+        <div class="erp-a4-print-head">
+            <div class="d-flex justify-content-between align-items-start gap-3 pb-2 border-bottom border-2 border-primary">
+                <div>
+                    <div class="fw-bold text-primary fs-6">HỆ THỐNG THẾ GIỚI ĐIỆN MÁY</div>
+                    <div class="small text-secondary" th:text="${detail.receipt.branchName}"></div>
+                </div>
+                <div class="text-end">
+                    <div class="small fw-bold text-uppercase text-secondary">Phiếu nhập kho</div>
+                    <div class="fw-bold font-monospace" th:text="${detail.receipt.code}"></div>
+                </div>
+            </div>
+            <div class="text-center my-3">
+                <h2 class="h5 fw-bold mb-1">PHIẾU NHẬP KHO</h2>
+                <div class="small text-secondary" th:text="${'Ngày nhập: ' + #temporals.format(detail.receipt.createdAt,'dd/MM/yyyy HH:mm')}"></div>
+            </div>
+        </div>
+
+        <section class="erp-m-card erp-a4-meta">
+            <dl class="erp-m-detail-grid mb-0">
+                <div class="erp-m-detail-item"><dt>Mã phiếu</dt><dd class="font-monospace fw-bold" th:text="${detail.receipt.code}"></dd></div>
+                <div class="erp-m-detail-item"><dt>Chi nhánh</dt><dd th:text="${detail.receipt.branchName}"></dd></div>
+                <div class="erp-m-detail-item"><dt>Nhà cung cấp</dt><dd th:text="${detail.receipt.supplierName}"></dd></div>
+                <div class="erp-m-detail-item"><dt>Người lập phiếu</dt><dd th:text="${detail.receipt.createdByName}"></dd></div>
+                <div class="erp-m-detail-item"><dt>Ngày nhập</dt><dd th:text="${#temporals.format(detail.receipt.createdAt,'dd/MM/yyyy HH:mm')}"></dd></div>
+            </dl>
+            <p th:if="${detail.note}" th:text="${'Ghi chú: ' + detail.note}" class="preserve-lines small text-secondary mt-3 mb-0"></p>
+        </section>
+
+        <section class="erp-m-table-card erp-a4-table-card">
+            <div class="table-responsive">
+                <table class="table erp-m-table align-middle erp-a4-table">
+                    <thead>
+                    <tr>
+                        <th class="text-center" style="width:46px">STT</th>
+                        <th>SKU / Sản phẩm</th>
+                        <th class="text-center" style="width:76px">SL</th>
+                        <th class="text-end" style="width:120px">Đơn giá</th>
+                        <th class="text-end" style="width:130px">Thành tiền</th>
+                        <th>Serial / IMEI</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item,stat : ${detail.items}">
+                        <td class="text-center text-secondary" th:text="${stat.index + 1}"></td>
+                        <td>
+                            <span class="erp-m-code-badge mb-1" th:text="${item.sku}"></span>
+                            <div class="fw-bold" th:text="${item.productName}"></div>
+                        </td>
+                        <td class="text-center fw-semibold" th:text="${item.quantity}"></td>
+                        <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(item.unitCost,1,'POINT',0,'COMMA') + ' đ'}"></td>
+                        <td class="text-end text-nowrap fw-bold" th:text="${#numbers.formatDecimal(item.unitCost * item.quantity,1,'POINT',0,'COMMA') + ' đ'}"></td>
+                        <td class="erp-a4-serial-cell">
+                            <div th:if="${!#lists.isEmpty(item.serials)}" class="erp-a4-serial-list">
+                                <span th:each="s : ${item.serials}" class="erp-a4-serial-item small">
+                                    <a th:if="${s.status != null}" th:href="@{/inventory/serials(serialNo=${s.serialNo})}" class="font-monospace fw-semibold text-primary text-decoration-none" th:text="${s.serialNo}"></a>
+                                    <span th:if="${s.status == null}" class="font-monospace fw-semibold text-dark" th:text="${s.serialNo}"></span>
+                                    <small th:if="${s.status != null}" class="text-secondary no-print" th:text="${'(' + s.status + ')'}"></small>
+                                    <small th:if="${s.status == null}" class="text-warning-emphasis no-print">(Nháp)</small>
+                                </span>
+                            </div>
+                            <span th:if="${#lists.isEmpty(item.serials)}" class="text-secondary">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr style="background: var(--color-surface-low);">
+                        <th colspan="4" class="text-end">Tổng tiền nhập kho</th>
+                        <th colspan="2" class="text-danger fs-5 text-nowrap" th:text="${#numbers.formatDecimal(detail.total,1,'POINT',0,'COMMA') + ' đ'}"></th>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- Khu vực ký xác nhận các bên (hiện rõ khi in A4 và xem chi tiết) -->
+        <section class="erp-a4-signatures">
+            <div class="erp-a4-sig-col">
+                <div class="fw-bold">Người lập phiếu</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+                <div class="erp-a4-sig-space"></div>
+                <div class="small fw-semibold" th:text="${detail.receipt.createdByName}"></div>
+            </div>
+            <div class="erp-a4-sig-col">
+                <div class="fw-bold">Thủ kho / Người nhận hàng</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+                <div class="erp-a4-sig-space d-flex align-items-center justify-content-center">
+                    <img th:if="${receiverSig != null}" th:src="@{/inventory/receipts/{rid}/signatures/{sid}(rid=${detail.receipt.id},sid=${receiverSig.id})}" alt="Chữ ký người nhận hàng" style="max-height:60px;max-width:160px;object-fit:contain">
+                </div>
+                <div th:if="${receiverSig != null}" class="small fw-semibold" th:text="${receiverSig.signerName}"></div>
+                <div th:if="${receiverSig != null}" class="small text-secondary" style="font-size:0.72rem" th:text="${#temporals.format(receiverSig.signedAt,'dd/MM/yyyy HH:mm')}"></div>
+            </div>
+            <div class="erp-a4-sig-col">
+                <div class="fw-bold">Người giao hàng / NCC</div>
+                <div class="small text-secondary">(Ký, ghi rõ họ tên)</div>
+                <div class="erp-a4-sig-space d-flex align-items-center justify-content-center">
+                    <img th:if="${delivererSig != null}" th:src="@{/inventory/receipts/{rid}/signatures/{sid}(rid=${detail.receipt.id},sid=${delivererSig.id})}" alt="Chữ ký người giao hàng" style="max-height:60px;max-width:160px;object-fit:contain">
+                </div>
+                <div th:if="${delivererSig != null}" class="small fw-semibold" th:text="${delivererSig.signerName}"></div>
+                <div th:if="${delivererSig != null}" class="small text-secondary" style="font-size:0.72rem" th:text="${#temporals.format(delivererSig.signedAt,'dd/MM/yyyy HH:mm')}"></div>
+                <div th:if="${delivererSig == null}" class="small text-secondary" th:text="${detail.receipt.supplierName}"></div>
+            </div>
+        </section>
+    </article>
+
+    <!-- Gói 2C: Ảnh giao nhận & Chứng từ NCC (Private storage — ẩn trên bản in A4) -->
+    <section class="erp-m-card mt-4 no-print" id="receipt-files">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">Ảnh giao nhận &amp; chứng từ NCC</h2>
+            <span class="badge text-bg-light border text-dark" th:text="${(attachments != null ? #lists.size(attachments) : 0) + ' / 10 tệp'}"></span>
+        </div>
+        <form th:if="${detail.receipt.status == 'DRAFT'}" method="post" enctype="multipart/form-data"
+              th:action="@{/inventory/receipts/{id}/attachments(id=${detail.receipt.id})}" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+            <div class="col-md-3">
+                <label for="att-kind" class="erp-m-label">Loại tệp</label>
+                <select id="att-kind" name="kind" class="form-select form-select-sm">
+                    <option value="PHOTO">Ảnh hàng hóa / kiện hàng</option>
+                    <option value="DOCUMENT">Chứng từ NCC (Ảnh / PDF)</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="att-file" class="erp-m-label">Chụp ảnh hoặc chọn tệp (tối đa 5MB)</label>
+                <input id="att-file" type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <label for="att-note" class="erp-m-label">Ghi chú tình trạng</label>
+                <input id="att-note" name="note" maxlength="500" class="form-control form-control-sm" placeholder="VD: Kiện nguyên seal, hóa đơn đỏ...">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" id="upload-attachment-btn" class="btn btn-sm btn-primary w-100 fw-semibold">Tải lên</button>
+            </div>
+            <div class="col-12 small text-secondary">
+                Cần ít nhất một ảnh giao nhận hoặc chứng từ NCC. Chọn “Chứng từ NCC” để tải PDF. Mỗi tệp tối đa 5 MB, mỗi phiếu tối đa 10 tệp.
+            </div>
+        </form>
+        <div th:if="${attachments == null || #lists.isEmpty(attachments)}" class="small text-secondary">Chưa có hình ảnh hoặc chứng từ đính kèm.</div>
+        <div th:if="${attachments != null && !#lists.isEmpty(attachments)}" class="row g-3">
+            <div th:each="att : ${attachments}" class="col-md-4 col-lg-3">
+                <div class="border rounded-3 p-2 h-100 d-flex flex-column justify-content-between bg-light">
+                    <div>
+                        <a th:href="@{/inventory/receipts/{rid}/attachments/{aid}(rid=${detail.receipt.id},aid=${att.id})}" target="_blank" rel="noopener" class="d-block text-decoration-none mb-2">
+                            <img th:if="${att.contentType != 'application/pdf'}"
+                                 th:src="@{/inventory/receipts/{rid}/attachments/{aid}(rid=${detail.receipt.id},aid=${att.id})}"
+                                 th:alt="${att.originalName}" class="w-100 rounded" style="height:120px;object-fit:cover">
+                            <div th:if="${att.contentType == 'application/pdf'}" class="d-flex align-items-center justify-content-center bg-white border rounded text-danger fw-bold" style="height:120px">
+                                PDF · Xem chứng từ
+                            </div>
+                        </a>
+                        <div class="small fw-semibold text-truncate" th:text="${att.originalName}"></div>
+                        <div class="small text-secondary" th:text="${att.kind + ' · ' + (att.sizeBytes / 1024) + ' KB'}"></div>
+                        <div th:if="${att.note}" class="small text-dark mt-1" th:text="${att.note}"></div>
+                    </div>
+                    <form th:if="${detail.receipt.status == 'DRAFT'}" method="post"
+                          th:action="@{/inventory/receipts/{rid}/attachments/{aid}/delete(rid=${detail.receipt.id},aid=${att.id})}" class="mt-2">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">Xóa tệp</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gói 2C: Ký xác nhận giao nhận 2 bên (chỉ sửa trên DRAFT, ẩn form ký khi in) -->
+    <section class="erp-m-card mt-4 no-print">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h2 class="h6 fw-bold mb-0">Ký xác nhận giao nhận nội bộ (2 bên)</h2>
+            <span th:if="${detail.contentHash != null}" class="small text-secondary font-monospace" th:text="${'SHA-256: ' + #strings.substring(detail.contentHash, 0, 12) + '…'}"></span>
+        </div>
+        <p class="small text-secondary mb-3">Chữ ký dùng để xác nhận giao nhận nội bộ, không phải chữ ký số có chứng thư số.<span th:if="${detail.receipt.status == 'DRAFT'}"> Lưu từng chữ ký trước khi chuyển sang bên còn lại. Nếu nội dung phiếu thay đổi, hai bên phải ký lại.</span></p>
+
+        <div th:if="${detail.receipt.status == 'DRAFT' && (resignDeliverer || resignReceiver)}" class="alert alert-warning py-2 px-3 small mb-3">
+            Phiếu đã thay đổi sau khi ký. Vui lòng kiểm tra lại nội dung và ký lại các mục được đánh dấu.
+        </div>
+
+        <div th:if="${detail.receipt.status == 'DRAFT'}" class="row g-3">
+            <div class="col-md-6" th:each="side : ${ {'DELIVERER','RECEIVER'} }"
+                 th:with="delivery=${side == 'DELIVERER'}, sig=${delivery ? delivererSig : receiverSig}, resign=${delivery ? resignDeliverer : resignReceiver}"
+                 th:id="${delivery ? 'sign-deliverer' : 'sign-receiver'}">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <h3 class="h6 fw-bold mb-0" th:text="${delivery ? 'Bên giao hàng' : 'Bên nhận hàng'}"></h3>
+                        <span class="badge" th:classappend="${sig != null ? 'text-bg-success' : 'text-bg-warning'}"
+                              th:text="${sig != null ? 'Đã ký' : (resign ? 'Cần ký lại' : 'Chưa ký')}"></span>
+                    </div>
+                    <div th:if="${sig != null}" class="small mb-2">
+                        <span class="fw-semibold" th:text="${sig.signerName}"></span>
+                        <span class="text-secondary" th:text="${#temporals.format(sig.signedAt,'dd/MM/yyyy HH:mm')}"></span>
+                    </div>
+                    <details th:attr="open=${sig == null ? 'open' : null}">
+                        <summary class="small fw-semibold text-primary" th:text="${sig != null ? 'Thay chữ ký' : 'Ký xác nhận'}"></summary>
+                        <form method="post" th:action="@{/inventory/receipts/{id}/signatures(id=${detail.receipt.id})}" class="sig-pad-form mt-2" th:attr="data-role=${side}">
+                            <input type="hidden" name="role" th:value="${side}">
+                            <input type="hidden" name="expectedVersion" th:value="${detail.receipt.version}">
+                            <input type="hidden" name="expectedContentHash" th:value="${detail.contentHash}">
+                            <input type="hidden" name="signatureData" class="sig-data-input">
+                            <input th:if="${delivery}" name="signerName" class="form-control form-control-sm mb-2" maxlength="150" required aria-label="Họ tên người giao hàng" placeholder="Nhập họ tên người giao hàng">
+                            <p th:unless="${delivery}" class="small text-secondary mb-2">Họ tên lấy từ tài khoản nhân viên đang đăng nhập.</p>
+                            <canvas class="sig-canvas border rounded bg-white w-100" width="420" height="140" style="touch-action:none;cursor:crosshair"
+                                    th:attr="aria-label=${delivery ? 'Ký tên bên giao' : 'Ký tên bên nhận'}"></canvas>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary sig-clear-btn">Xóa nét ký</button>
+                                <button type="submit" class="btn btn-sm btn-primary fw-semibold" th:text="${delivery ? 'Lưu chữ ký giao hàng' : 'Lưu chữ ký nhận hàng'}"></button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${signatures != null && !#lists.isEmpty(signatures)}" class="mt-3">
+            <div class="small fw-semibold mb-2">Lịch sử chữ ký trên phiếu</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Vai trò</th><th>Người ký</th><th>Thời điểm</th><th>Phiên bản</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    <tr th:each="sig : ${signatures}">
+                        <td class="small fw-semibold" th:text="${sig.signerRole == 'DELIVERER' ? 'Bên giao hàng' : 'Bên nhận hàng'}"></td>
+                        <td class="small" th:text="${sig.signerName}"></td>
+                        <td class="small text-secondary text-nowrap" th:text="${#temporals.format(sig.signedAt,'dd/MM/yyyy HH:mm:ss')}"></td>
+                        <td class="small text-secondary" th:text="${'v' + sig.receiptVersion}"></td>
+                        <td class="small">
+                            <span th:if="${sig.valid}" class="badge text-bg-success">Hợp lệ</span>
+                            <span th:if="${!sig.valid}" class="badge text-bg-warning" th:title="${sig.invalidationReason}">Hết hiệu lực</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <script th:if="${detail.receipt.status == 'DRAFT'}">
+    (() => {
+        'use strict';
+        const kind = document.getElementById('att-kind');
+        const file = document.getElementById('att-file');
+        function updateFilePicker() {
+            const photo = kind.value === 'PHOTO';
+            file.accept = 'image/jpeg,image/png,image/webp' + (photo ? '' : ',application/pdf');
+            if (photo) file.setAttribute('capture', 'environment');
+            else file.removeAttribute('capture');
+        }
+        kind.addEventListener('change', updateFilePicker);
+        updateFilePicker();
+
+        let pendingForm = null;
+        document.querySelectorAll('.sig-pad-form').forEach(form => {
+            const canvas = form.querySelector('.sig-canvas');
+            const ctx = canvas.getContext('2d');
+            const dataInput = form.querySelector('.sig-data-input');
+            let previous = null, hasInk = false;
+            ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#0f172a';
+            function pos(e) {
+                const r = canvas.getBoundingClientRect();
+                return {x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height)};
+            }
+            canvas.addEventListener('pointerdown', e => {
+                if (!e.isPrimary) return;
+                if (pendingForm && pendingForm !== form) {
+                    alert('Hãy lưu hoặc xóa nét ký ở ô còn lại trước khi ký tiếp.');
+                    return;
+                }
+                canvas.setPointerCapture(e.pointerId);
+                previous = pos(e);
+                ctx.beginPath();
+                ctx.moveTo(previous.x, previous.y);
+            });
+            canvas.addEventListener('pointermove', e => {
+                if (!previous || !e.isPrimary) return;
+                const p = pos(e);
+                if (p.x === previous.x && p.y === previous.y) return;
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                previous = p;
+                hasInk = true;
+                pendingForm = form;
+            });
+            for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+                canvas.addEventListener(event, () => { previous = null; });
+            }
+            form.querySelector('.sig-clear-btn').addEventListener('click', () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                hasInk = false;
+                dataInput.value = '';
+                if (pendingForm === form) pendingForm = null;
+            });
+            form.addEventListener('submit', e => {
+                if (!hasInk) { e.preventDefault(); alert('Vui lòng ký vào khung trước khi lưu.'); return; }
+                dataInput.value = canvas.toDataURL('image/png');
+                pendingForm = null;
+            });
+        });
+        document.addEventListener('submit', e => {
+            if (pendingForm && e.target !== pendingForm) {
+                e.preventDefault();
+                alert('Vui lòng lưu hoặc xóa nét ký trước khi tiếp tục.');
+            }
+        }, true);
+        window.addEventListener('beforeunload', e => {
+            if (pendingForm) { e.preventDefault(); e.returnValue = ''; }
+        });
+    })();
+    </script>
+
+    <details th:if="${detail.receipt.status == 'DRAFT'}" class="erp-m-card no-print mt-4">
+        <summary class="small text-danger fw-semibold">Hủy phiếu nháp</summary>
+        <form method="post" th:action="@{/inventory/receipts/{id}/cancel(id=${detail.receipt.id})}" class="row g-2 align-items-end mt-2">
+            <input type="hidden" name="expectedVersion" th:value="${detail.receipt.version}">
+            <div class="col-md-9">
+                <label for="cancel-reason" class="erp-m-label text-danger">Hủy phiếu nhập nháp (nhập lý do bắt buộc)</label>
+                <input id="cancel-reason" name="reason" class="form-control form-control-sm" maxlength="500" required placeholder="VD: Nhập sai nhà cung cấp hoặc hủy đợt hàng...">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" id="cancel-draft-btn" class="btn btn-sm btn-outline-danger w-100 fw-semibold">Hủy phiếu nháp</button>
+            </div>
+        </form>
+    </details>
+
+    <!-- Nhật ký thay đổi chứng từ (Audit Trail — ẩn khi in A4) -->
+    <section th:if="${detail.auditLogs != null && !#lists.isEmpty(detail.auditLogs)}" class="erp-m-card mt-4 no-print">
+        <h2 class="h6 fw-bold mb-3">Lịch sử thay đổi chứng từ</h2>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Thời điểm</th>
+                    <th>Hành động</th>
+                    <th>Trạng thái</th>
+                    <th>Phiên bản</th>
+                    <th>Người thực hiện</th>
+                    <th>Chi tiết</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${detail.auditLogs}">
+                    <td class="small text-secondary text-nowrap" th:text="${#temporals.format(a.createdAt,'dd/MM/yyyy HH:mm:ss')}"></td>
+                    <td class="small fw-semibold" th:text="${a.action}"></td>
+                    <td class="small">
+                        <span th:if="${a.previousStatus != null}" th:text="${a.previousStatus + ' → '}"></span>
+                        <strong th:text="${a.newStatus}"></strong>
+                    </td>
+                    <td class="small text-secondary" th:text="${'v' + a.receiptVersion}"></td>
+                    <td class="small" th:text="${a.actorName}"></td>
+                    <td class="small text-secondary" th:text="${a.summary}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

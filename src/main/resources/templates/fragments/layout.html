@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <title th:text="${title + ' · Thế Giới Điện Máy'}">Thế Giới Điện Máy</title>
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/images/favicon-32.png}">
+    <link rel="icon" type="image/png" sizes="64x64" th:href="@{/images/favicon-64.png}">
+    <link rel="icon" type="image/png" sizes="192x192" th:href="@{/images/favicon-192.png}">
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/images/apple-touch-icon.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/css/app.css}" rel="stylesheet">
+</head>
+<body>
+
+<nav th:fragment="nav" class="erp-shell-nav no-print" aria-label="Điều hướng hệ thống Thế Giới Điện Máy">
+    <!-- Backdrop for Mobile Slide-over Drawer -->
+    <div class="erp-sidebar-backdrop" id="erpSidebarBackdrop"></div>
+
+    <!-- FIXED LEFT SIDEBAR (288px on Desktop, Slide-over Drawer on Mobile) -->
+    <aside class="erp-sidebar" id="erpSidebar">
+        <!-- Brand Header -->
+        <div class="erp-sidebar-brand">
+            <a class="erp-sidebar-brand-left" th:href="@{/staff}">
+                <div class="erp-sidebar-brand-icon" style="background: transparent; box-shadow: none; padding: 0;">
+                    <img th:src="@{/images/logo-emblem-blue.png}" alt="Thế Giới Điện Máy" width="40" height="40" style="width:40px;height:40px;object-fit:contain;display:block;border-radius:50%;">
+                </div>
+                <div>
+                    <div class="erp-sidebar-brand-title">Thế Giới Điện Máy</div>
+                    <div class="erp-sidebar-brand-sub">Quản lý cửa hàng</div>
+                </div>
+            </a>
+            <button type="button" class="erp-sidebar-close" id="erpSidebarClose" aria-label="Đóng menu">
+                <span class="material-symbols-outlined" style="font-size:18px">close</span>
+            </button>
+        </div>
+
+        <!-- Role-Based Navigation Groups -->
+        <div class="erp-sidebar-nav-wrap">
+            <!-- Group 1: Tổng quan & Bán hàng -->
+            <div class="erp-nav-group">
+                <div class="erp-nav-group-label">Đơn hàng và thanh toán</div>
+                <div class="erp-nav-list">
+                    <a class="erp-nav-link" th:href="@{/staff}" data-nav-match="/staff">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">grid_view</span>
+                            <span>Trang chủ</span>
+                        </span>
+                    </a>
+                    <th:block sec:authorize="hasRole('ADMIN')">
+                        <a class="erp-nav-link" th:href="@{/pos/installments}" data-nav-match="/pos/installments">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">calendar_month</span>
+                                <span>Trả góp</span>
+                            </span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/staff/orders}" data-nav-match="/staff/orders">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">shopping_bag</span>
+                                <span>Đơn online</span>
+                            </span>
+                            <span class="erp-nav-badge" th:text="${pendingOnlineOrders ?: 0}">0</span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/pos/invoices}" data-nav-match="/pos/invoices">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">receipt_long</span>
+                                <span>Hóa đơn</span>
+                            </span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/pos/returns}" data-nav-match="/pos/returns">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">assignment_return</span>
+                                <span>Phiếu trả</span>
+                            </span>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- Group 2: Kho & Vận chuyển -->
+            <div class="erp-nav-group" sec:authorize="hasRole('ADMIN')">
+                <div class="erp-nav-group-label">Kho &amp; Hậu mãi</div>
+                <div class="erp-nav-list">
+                    <a class="erp-nav-link" th:href="@{/inventory/stock}" data-nav-match="/inventory/stock">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">warehouse</span>
+                            <span>Tồn kho</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/inventory/receipts}" data-nav-match="/inventory/receipts">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">move_to_inbox</span>
+                            <span>Nhập kho</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/inventory/suppliers}" data-nav-match="/inventory/suppliers">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">local_shipping</span>
+                            <span>Nhà cung cấp</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/staff/warranty}" data-nav-match="/staff/warranty">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">verified</span>
+                            <span>Bảo hành</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/inventory/serials}" data-nav-match="/inventory/serials">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">qr_code_scanner</span>
+                            <span>Tra cứu Serial</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Group 2b: Kinh doanh & Marketing -->
+            <div class="erp-nav-group" sec:authorize="hasRole('ADMIN')">
+                <div class="erp-nav-group-label">Khuyến mãi và banner</div>
+                <div class="erp-nav-list">
+                    <a class="erp-nav-link" th:href="@{/marketing/vouchers}" data-nav-match="/marketing/vouchers">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">confirmation_number</span>
+                            <span>Mã giảm giá (Voucher)</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/marketing/campaigns}" data-nav-match="/marketing/campaigns">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">local_offer</span>
+                            <span>Chiến dịch Flash Sale</span>
+                        </span>
+                    </a>
+                    <a class="erp-nav-link" th:href="@{/marketing/banners}" data-nav-match="/marketing/banners">
+                        <span class="erp-nav-link-main">
+                            <span class="material-symbols-outlined">burst_mode</span>
+                            <span>Banner trang chủ</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Group 3: Hệ thống & Quản trị -->
+                <div class="erp-nav-group" sec:authorize="hasRole('ADMIN')">
+                    <div class="erp-nav-group-label">Quản trị cửa hàng</div>
+                <div class="erp-nav-list">
+                    <th:block sec:authorize="hasRole('ADMIN')">
+                        <a class="erp-nav-link" th:href="@{/admin}" data-nav-exact="/admin">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">space_dashboard</span>
+                                <span>Doanh thu online</span>
+                            </span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/admin/catalog/categories}" data-nav-match="/admin/catalog/categories">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">category</span>
+                                <span>Danh mục</span>
+                            </span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/admin/catalog/brands}" data-nav-match="/admin/catalog/brands">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">sell</span>
+                                <span>Thương hiệu</span>
+                            </span>
+                        </a>
+                        <a class="erp-nav-link" th:href="@{/admin/catalog/products}" data-nav-match="/admin/catalog/products">
+                            <span class="erp-nav-link-main">
+                                <span class="material-symbols-outlined">devices</span>
+                                <span>Sản phẩm</span>
+                            </span>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- FIXED TOP HEADER BAR (64px) -->
+    <header class="erp-topbar">
+        <div class="erp-topbar-left">
+            <button type="button" class="erp-menu-toggle" id="erpMenuToggle" aria-label="Mở menu điều hướng">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+
+            <div class="erp-branch-pill d-none d-md-inline-flex">
+                <span class="material-symbols-outlined text-primary" style="font-size:20px">storefront</span>
+                <div class="erp-branch-pill-text">
+                    <span class="erp-branch-pill-label">Không gian vận hành</span>
+                    <span class="erp-branch-pill-name">Thế Giới Điện Máy</span>
+                </div>
+            </div>
+
+            <!-- Quick Serial Lookup Form -->
+            <form sec:authorize="hasRole('ADMIN')" th:action="@{/inventory/serials}" method="get" class="erp-serial-search" role="search">
+                <span class="material-symbols-outlined erp-serial-icon">qr_code_scanner</span>
+                <input name="serialNo" class="erp-serial-input" aria-label="Tra cứu Serial" placeholder="Nhập mã Serial / IMEI thiết bị..." required maxlength="30">
+                <button class="erp-serial-btn" type="submit">Tra Serial</button>
+            </form>
+        </div>
+
+        <div class="erp-topbar-right">
+            <a class="erp-store-link" th:href="@{/}">
+                <span class="material-symbols-outlined" style="font-size:18px">shopping_bag</span>
+                <span class="d-none d-sm-inline">Cửa hàng</span>
+            </a>
+
+            <div class="erp-user-chip">
+                <div class="erp-user-avatar">
+                    <span class="material-symbols-outlined" style="font-size:18px">person</span>
+                </div>
+                <div class="erp-user-meta d-none d-sm-flex">
+                    <span class="erp-user-name" sec:authentication="name"></span>
+                    <span class="erp-user-role" sec:authorize="hasRole('ADMIN')">Quản trị viên</span>
+                </div>
+            </div>
+
+            <form th:action="@{/logout}" method="post" style="margin:0">
+                <button class="erp-logout-btn" type="submit" title="Đăng xuất" aria-label="Đăng xuất">
+                    <span class="material-symbols-outlined" style="font-size:19px">logout</span>
+                    <span class="visually-hidden">Đăng xuất</span>
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <!-- MOBILE 5-TAB FIXED BOTTOM NAVIGATION BAR (Mobile 390px) -->
+    <div class="erp-mobile-bottom-nav">
+        <a class="erp-bottom-tab" th:href="@{/staff}" data-nav-match="/staff">
+            <span class="material-symbols-outlined">dashboard</span>
+            <span>Tổng quan</span>
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" class="erp-bottom-tab" th:href="@{/staff/orders}" data-nav-match="/staff/orders">
+            <span class="material-symbols-outlined">shopping_bag</span>
+            <span>Đơn hàng</span>
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" class="erp-bottom-tab" th:href="@{/inventory/stock}" data-nav-match="/inventory">
+            <span class="material-symbols-outlined">inventory_2</span>
+            <span>Kho hàng</span>
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" class="erp-bottom-tab" th:href="@{/staff/warranty}" data-nav-match="/staff/warranty">
+            <span class="material-symbols-outlined">verified_user</span>
+            <span>Bảo hành</span>
+        </a>
+        <button type="button" class="erp-bottom-tab" id="erpMobileMenuBtn">
+            <span class="material-symbols-outlined">manage_accounts</span>
+            <span>Phân hệ</span>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            document.body.classList.add('erp-shell-active');
+            var toggle = document.getElementById('erpMenuToggle');
+            var mobileBtn = document.getElementById('erpMobileMenuBtn');
+            var closeBtn = document.getElementById('erpSidebarClose');
+            var backdrop = document.getElementById('erpSidebarBackdrop');
+
+            function openDrawer() { document.body.classList.add('erp-drawer-open'); }
+            function closeDrawer() { document.body.classList.remove('erp-drawer-open'); }
+
+            if (toggle) toggle.addEventListener('click', openDrawer);
+            if (mobileBtn) mobileBtn.addEventListener('click', openDrawer);
+            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+            if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+            var path = window.location.pathname || '';
+            var links = document.querySelectorAll('.erp-nav-link, .erp-bottom-tab');
+            links.forEach(function (link) {
+                var exact = link.getAttribute('data-nav-exact');
+                var match = link.getAttribute('data-nav-match');
+                if (exact && path === exact) {
+                    link.classList.add('active');
+                } else if (match) {
+                    if (match === '/staff' && path === '/staff') {
+                        link.classList.add('active');
+                    } else if (match !== '/staff' && path.indexOf(match) === 0) {
+                        link.classList.add('active');
+                    }
+                }
+            });
+        })();
+    </script>
+</nav>
+
+<div th:fragment="messages">
+    <div th:if="${success}" class="alert alert-success d-flex align-items-center gap-2 shadow-sm border-0 rounded-3" role="status">
+        <span class="material-symbols-outlined" style="font-size:20px">check_circle</span>
+        <span th:text="${success}"></span>
+    </div>
+    <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 shadow-sm border-0 rounded-3" role="alert">
+        <span class="material-symbols-outlined" style="font-size:20px">error</span>
+        <span th:text="${error}"></span>
+    </div>
+</div>
+</body>
+</html>

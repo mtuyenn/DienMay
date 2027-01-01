@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tồn kho')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Tồn kho theo chi nhánh</span>
+    </nav>
+
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Tồn kho theo chi nhánh</h1>
+                <span class="erp-m-pill" th:text="${#lists.size(rows) + ' dòng tồn kho'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Hàng Serial hiển thị theo trạng thái; số có thể bán là <strong>Trong kho</strong>. Hàng số lượng: khả dụng = tổng tồn − lượng giữ.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/inventory/serials}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">qr_code_scanner</span>
+                <span>Tra cứu Serial</span>
+            </a>
+            <a th:href="@{/inventory/receipts/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">move_to_inbox</span>
+                <span>Lập phiếu nhập kho</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Filter Bar -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/inventory/stock}" class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6" th:if="${isAdmin}">
+                <label for="branchId" class="erp-m-label">Chi nhánh</label>
+                <select id="branchId" name="branchId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == branchId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="categoryId" class="erp-m-label">Danh mục</label>
+                <select id="categoryId" name="categoryId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == categoryId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-4 col-md-8">
+                <label for="keyword" class="erp-m-label">Tên / SKU</label>
+                <input id="keyword" name="keyword" th:value="${keyword}" class="form-control erp-m-input" placeholder="Tìm theo mã SKU hoặc tên sản phẩm...">
+            </div>
+            <div class="col-lg-2 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill fw-semibold">Lọc</button>
+                <a th:href="@{/inventory/stock}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+            <div class="col-12 d-flex flex-wrap align-items-center gap-3 pt-2 border-top">
+                <span class="small fw-semibold text-secondary">Kiểm tra nhanh:</span>
+                <label class="form-check form-check-inline mb-0 d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border"
+                       th:classappend="${damagedOnly ? 'border-danger bg-danger-subtle text-danger fw-semibold' : (damagedUnits > 0 ? 'border-danger-subtle bg-light' : 'bg-light text-secondary')}"
+                       style="cursor:pointer">
+                    <input id="damagedOnly" class="form-check-input m-0" type="checkbox" name="damagedOnly" value="true"
+                           th:checked="${damagedOnly}" onchange="this.form.submit()">
+                    <span>Chỉ hiện hàng lỗi</span>
+                    <span class="badge rounded-pill"
+                          th:classappend="${damagedUnits > 0 ? 'text-bg-danger' : 'text-bg-secondary'}"
+                          th:text="${damagedUnits + ' cái · ' + damagedRowCount + ' dòng'}"></span>
+                </label>
+                <label class="form-check form-check-inline mb-0 d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border"
+                       th:classappend="${lowStockOnly ? 'border-warning bg-warning-subtle text-dark fw-semibold' : 'bg-light'}"
+                       style="cursor:pointer">
+                    <input id="lowStockOnly" class="form-check-input m-0" type="checkbox" name="lowStockOnly" value="true"
+                           th:checked="${lowStockOnly}" onchange="this.form.submit()">
+                    <span th:text="${'Sắp hết / Hết hàng (≤ ' + lowStockThreshold + ')'}"></span>
+                    <span class="badge rounded-pill"
+                          th:classappend="${lowStockRowCount > 0 ? 'text-bg-warning text-dark' : 'text-bg-secondary'}"
+                          th:text="${lowStockRowCount + ' dòng'}"></span>
+                </label>
+                <span class="small text-secondary ms-auto" th:if="${damagedOnly or lowStockOnly}"
+                      th:text="${'Đang hiển thị ' + #lists.size(rows) + ' / ' + totalRowCount + ' dòng tồn kho'}"></span>
+            </div>
+        </form>
+    </section>
+
+    <!-- Damaged Serials Quick Detail Panel -->
+    <section class="erp-m-card border-danger-subtle" th:if="${damagedOnly}">
+        <div class="erp-m-card-head mb-3">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-card-icon text-danger bg-danger-subtle">
+                    <span class="material-symbols-outlined" style="font-size:20px">report_problem</span>
+                </span>
+                <div>
+                    <h2 class="erp-m-card-title mb-0">Danh sách Serial / IMEI đang ở trạng thái Hàng lỗi</h2>
+                    <p class="small text-secondary mb-0" th:text="${'Tổng ' + #lists.size(damagedSerials) + ' thiết bị trong phạm vi lọc. Bấm Tra lịch sử để xem phiếu kiểm kê hoặc nguyên nhân.'}"></p>
+                </div>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(damagedSerials)}" class="text-secondary small py-2">
+            Không có thiết bị Serial/IMEI nào ở trạng thái Hàng lỗi trong phạm vi đang lọc.
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(damagedSerials)}">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Chi nhánh</th>
+                    <th>SKU / Sản phẩm</th>
+                    <th>Mã Serial / IMEI</th>
+                    <th class="text-end">Kiểm tra</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${damagedSerials}">
+                    <td class="fw-semibold" th:text="${item.branchName}"></td>
+                    <td>
+                        <span class="erp-m-code-badge me-1" th:text="${item.sku}"></span>
+                        <span class="fw-semibold" th:text="${item.productName}"></span>
+                    </td>
+                    <td><span class="badge text-bg-danger font-monospace" th:text="${item.serialNo}"></span></td>
+                    <td class="text-end">
+                        <a th:href="@{/inventory/serials(serialNo=${item.serialNo})}" class="btn btn-sm btn-outline-primary">Tra lịch sử</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table align-middle">
+                <thead>
+                <tr>
+                    <th>Chi nhánh</th>
+                    <th>SKU / Sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Loại</th>
+                    <th class="text-end">Tổng tồn</th>
+                    <th class="text-end">Giữ</th>
+                    <th class="text-end">Khả dụng</th>
+                    <th class="text-end" th:each="status : ${statuses}"><th:block th:replace="~{fragments/status :: serial(${status})}"></th:block></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td class="fw-semibold" th:text="${row.branchName}"></td>
+                    <td>
+                        <span class="erp-m-code-badge mb-1" th:text="${row.sku}"></span>
+                        <div class="fw-bold" th:text="${row.productName}"></div>
+                    </td>
+                    <td><span class="badge text-bg-light border fw-semibold" th:text="${row.categoryName}"></span></td>
+                    <td>
+                        <span class="erp-m-status"
+                              th:classappend="${row.tracksSerial ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                              th:text="${row.tracksSerial ? 'Serial' : 'Số lượng'}"></span>
+                    </td>
+                    <td class="text-end fw-semibold" th:text="${row.quantity}"></td>
+                    <td class="text-end text-warning fw-semibold" th:text="${row.reservedQty}"></td>
+                    <td class="text-end fw-extrabold text-primary" th:text="${row.available()}"></td>
+                    <td class="text-end text-secondary" th:each="status : ${statuses}">
+                        <th:block th:if="${!row.tracksSerial}">—</th:block>
+                        <th:block th:if="${row.tracksSerial}">
+                            <a th:if="${status.name() == 'DAMAGED' and row.count(status) > 0}"
+                               th:href="@{/inventory/stock(branchId=${row.branchId},keyword=${row.sku},damagedOnly=true)}"
+                               class="badge rounded-pill text-bg-danger text-decoration-none px-2 py-1"
+                               title="Xem chi tiết Serial/IMEI hàng lỗi"
+                               th:text="${row.count(status)}"></a>
+                            <span th:unless="${status.name() == 'DAMAGED' and row.count(status) > 0}"
+                                  th:text="${row.count(status)}"></span>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(rows)}">
+                    <td colspan="13" class="text-center text-secondary py-5">Chưa có tồn kho phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${#lists.isEmpty(rows)}" class="erp-m-mobile-item text-center text-secondary py-4">Chưa có tồn kho phù hợp.</div>
+        <article class="erp-m-mobile-item" th:each="row : ${rows}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <span class="erp-m-code-badge" th:text="${row.sku}"></span>
+                <span class="erp-m-status"
+                      th:classappend="${row.tracksSerial ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                      th:text="${row.tracksSerial ? 'Serial' : 'Số lượng'}"></span>
+            </div>
+            <div class="fw-bold mb-1" th:text="${row.productName}"></div>
+            <div class="small text-secondary mb-2" th:text="${row.branchName + ' · ' + row.categoryName}"></div>
+            <div class="d-flex justify-content-between pt-2 border-top small">
+                <span>Tổng: <strong th:text="${row.quantity}"></strong></span>
+                <span>Giữ: <strong class="text-warning" th:text="${row.reservedQty}"></strong></span>
+                <span>Khả dụng: <strong class="text-primary" th:text="${row.available()}"></strong></span>
+                <a th:if="${row.tracksSerial and row.count(T(com.dienmay.inventory.serial.SerialStatus).DAMAGED) > 0}"
+                   th:href="@{/inventory/stock(branchId=${row.branchId},keyword=${row.sku},damagedOnly=true)}"
+                   class="badge rounded-pill text-bg-danger text-decoration-none"
+                   th:text="${'Lỗi: ' + row.count(T(com.dienmay.inventory.serial.SerialStatus).DAMAGED)}"></a>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Hóa đơn bảo hành')}"></head>
+<body class="warranty-staff">
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container-fluid px-3 px-lg-4 py-4 warranty-shell">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <header class="erp-m-header">
+        <div>
+            <nav class="erp-m-breadcrumb" aria-label="Đường dẫn">
+                <a th:href="@{/staff}">Bảng điều khiển</a>
+                <span>/</span>
+                <a th:href="@{/staff/warranty/lookup}">Tra cứu bảo hành</a>
+                <span>/</span>
+                <span aria-current="page" th:text="${invoice.code}"></span>
+            </nav>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="erp-m-title mb-0" th:text="${invoice.code}"></h1>
+                <span class="erp-m-badge">Chỉ đọc</span>
+            </div>
+            <p class="erp-m-subtitle">Thông tin phục vụ đối chiếu bảo hành · Chỉ đọc</p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="btn btn-outline-secondary" th:href="@{/staff/warranty/lookup}">← Tra cứu bảo hành</a>
+        </div>
+    </header>
+
+    <section class="erp-m-card mb-4">
+        <div class="erp-m-card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="small text-secondary">Chi nhánh</div>
+                    <div class="fw-semibold" th:text="${invoice.branchName}"></div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="small text-secondary">Ngày bán</div>
+                    <div class="fw-semibold" th:text="${#temporals.format(invoice.createdAt,'dd/MM/yyyy HH:mm')}"></div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="small text-secondary">Khách hàng</div>
+                    <div class="fw-semibold">
+                        <span th:text="${invoice.customerName}"></span> · <span th:text="${invoice.customerPhone}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="erp-m-card">
+        <div class="erp-m-card-head">
+            <h2 class="erp-m-card-title">Sản phẩm phục vụ đối chiếu bảo hành</h2>
+        </div>
+        <div class="erp-m-table-wrap">
+            <table class="table erp-m-table mb-0">
+                <thead>
+                <tr>
+                    <th>Sản phẩm / Serial</th>
+                    <th class="text-end">Số lượng</th>
+                    <th th:if="${invoice.total != null}" class="text-end">Đơn giá</th>
+                    <th th:if="${invoice.total != null}" class="text-end">Thành tiền</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="line : ${invoice.lines}">
+                    <td>
+                        <div class="fw-semibold" th:text="${line.productName}"></div>
+                        <span class="erp-m-code small" th:if="${line.serialNo != null}" th:text="${line.serialNo}"></span>
+                    </td>
+                    <td class="text-end" th:text="${line.quantity}"></td>
+                    <td th:if="${invoice.total != null}" class="text-end text-nowrap" th:text="${#numbers.formatDecimal(line.price,1,'POINT',0,'COMMA')+' đ'}"></td>
+                    <td th:if="${invoice.total != null}" class="text-end text-nowrap fw-semibold" th:text="${#numbers.formatDecimal(line.total,1,'POINT',0,'COMMA')+' đ'}"></td>
+                </tr>
+                </tbody>
+                <tfoot th:if="${invoice.total != null}">
+                <tr>
+                    <th colspan="3" class="text-end">Tổng hóa đơn</th>
+                    <th class="text-end text-nowrap fs-5 text-primary"
+                        th:text="${#numbers.formatDecimal(invoice.total,1,'POINT',0,'COMMA')+' đ'}"></th>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

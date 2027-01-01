@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Chi tiết sản phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin/catalog/products}">Sản phẩm</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${product.sku}"></span>
+    </nav>
+
+    <!-- Header (Stitch 4f29ee6a84eb45efb45ade0e2875dd2e) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title" th:text="${product.name}"></h1>
+                <span class="erp-m-code-badge" th:text="${product.sku}"></span>
+                <span class="erp-m-status"
+                      th:classappend="${product.status.name() == 'ACTIVE' ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                      th:text="${product.status.name() == 'ACTIVE' ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Thông tin sản phẩm quản trị, cấu hình bảo hành và quy tắc quản lý Serial/IMEI.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/admin/catalog/products}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Về danh sách</span>
+            </a>
+            <a th:if="${product.status.name() == 'ACTIVE'}" th:href="@{/products/{id}(id=${product.id})}" class="erp-m-btn-outline" target="_blank" rel="noopener">
+                <span class="material-symbols-outlined" style="font-size:18px">open_in_new</span>
+                <span>Xem trên Storefront</span>
+            </a>
+            <a th:href="@{/admin/catalog/products/{id}/edit(id=${product.id})}" class="erp-m-btn-primary"
+               onclick="return confirm('Bạn muốn sửa sản phẩm này?')">
+                <span class="material-symbols-outlined" style="font-size:18px">edit</span>
+                <span>Sửa</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <!-- Main Overview Card -->
+        <div class="col-lg-8">
+            <section class="erp-m-card">
+                <div class="row g-4 align-items-start">
+                    <div class="col-md-5">
+                        <div class="p-3 rounded-3 text-center d-flex align-items-center justify-content-center"
+                             style="background: var(--color-surface-low); min-height: 240px;">
+                            <img th:if="${product.imageUrl}" th:src="${product.imageUrl}" th:alt="${product.name}" class="img-fluid rounded" style="max-height:220px;object-fit:contain">
+                            <div th:unless="${product.imageUrl}" class="text-secondary">
+                                <span class="material-symbols-outlined d-block mb-1" style="font-size:40px">devices</span>
+                                <span class="small">Chưa có ảnh.</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="mb-3">
+                            <span class="small text-uppercase fw-bold text-secondary d-block mb-1">Giá bán lẻ niêm yết</span>
+                            <div class="fs-2 fw-extrabold text-danger" th:text="${#numbers.formatDecimal(product.price, 1, 'POINT', 0, 'COMMA') + ' đ'}"></div>
+                        </div>
+
+                        <dl class="erp-m-detail-grid mb-0">
+                            <div class="erp-m-detail-item">
+                                <dt>SKU</dt>
+                                <dd class="font-monospace" th:text="${product.sku}"></dd>
+                            </div>
+                            <div class="erp-m-detail-item">
+                                <dt>Danh mục</dt>
+                                <dd th:text="${product.categoryName}"></dd>
+                            </div>
+                            <div class="erp-m-detail-item">
+                                <dt>Thương hiệu</dt>
+                                <dd th:text="${product.brandName}"></dd>
+                            </div>
+                            <div class="erp-m-detail-item">
+                                <dt>Bảo hành</dt>
+                                <dd th:text="${product.warrantyMonths + ' tháng'}"></dd>
+                            </div>
+                            <div class="erp-m-detail-item">
+                                <dt>Theo dõi serial</dt>
+                                <dd th:text="${product.tracksSerial ? 'Có' : 'Không'}"></dd>
+                            </div>
+                            <div class="erp-m-detail-item">
+                                <dt>Loại Serial</dt>
+                                <dd th:text="${product.serialType ?: 'Không theo dõi'}"></dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+
+            <section class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">description</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Mô tả sản phẩm</h2>
+                    </div>
+                </div>
+                <p th:text="${product.description ?: 'Chưa có mô tả.'}" class="preserve-lines text-secondary mb-0"></p>
+            </section>
+        </div>
+
+        <!-- Right Quick Links & Policy Sidebar -->
+        <aside class="col-lg-4">
+            <section class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">verified_user</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Chính sách bảo hành &amp; Kho</h2>
+                    </div>
+                </div>
+                <p class="small text-secondary mb-3">
+                    Thời hạn bảo hành điện tử: <strong class="text-dark" th:text="${product.warrantyMonths + ' tháng'}"></strong>.
+                    Tồn kho thực tế theo từng chi nhánh được quản lý độc lập tại phân hệ Kho hàng.
+                </p>
+                <div class="d-grid gap-2">
+                    <a th:href="@{/inventory/stock}" class="erp-m-btn-outline justify-content-center">
+                        <span class="material-symbols-outlined" style="font-size:18px">warehouse</span>
+                        <span>Tra cứu tồn kho chi nhánh</span>
+                    </a>
+                    <a th:href="@{/inventory/serials}" class="erp-m-btn-outline justify-content-center">
+                        <span class="material-symbols-outlined" style="font-size:18px">qr_code_scanner</span>
+                        <span>Tra cứu vòng đời Serial</span>
+                    </a>
+                </div>
+            </section>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

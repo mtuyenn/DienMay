@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tra cứu Serial')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Tra cứu vòng đời Serial/IMEI</span>
+    </nav>
+
+    <!-- Header (Stitch 666555e04b794e75b8f7b840d0564415) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Tra cứu vòng đời Serial</h1>
+                <span class="erp-m-pill">Chỉ đọc toàn chuỗi</span>
+            </div>
+            <p class="erp-m-subtitle">Tra cứu trạng thái hiện tại, chi nhánh lưu giữ và lịch sử biến động chứng từ của từng thiết bị theo Serial/IMEI.</p>
+        </div>
+    </header>
+
+    <!-- Search Card -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/inventory/serials}" class="row g-2 align-items-end">
+            <div class="col-md-9">
+                <label for="serialNoLookup" class="erp-m-label">Số Serial / IMEI cần tra cứu</label>
+                <input id="serialNoLookup" class="form-control form-control-lg erp-m-input" name="serialNo" th:value="${serialNo}" aria-label="Số Serial cần tra" placeholder="Nhập chính xác Serial / IMEI..." maxlength="30" required>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="erp-m-btn-primary justify-content-center" style="height:48px">
+                    <span class="material-symbols-outlined" style="font-size:19px">qr_code_scanner</span>
+                    <span>Tra cứu</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Result Area -->
+    <th:block th:if="${serial != null}">
+        <section class="erp-m-card">
+            <div class="erp-m-card-head">
+                <div class="erp-m-card-title-group">
+                    <span class="erp-m-card-icon">
+                        <span class="material-symbols-outlined" style="font-size:20px">memory</span>
+                    </span>
+                    <div>
+                        <h2 class="h4 fw-extrabold font-monospace mb-0" th:text="${serial.serialNo}"></h2>
+                        <p class="small text-secondary mb-0" th:text="${serial.sku + ' — ' + serial.productName}"></p>
+                    </div>
+                </div>
+                <span th:replace="~{fragments/status :: serial(${serial.status})}"></span>
+            </div>
+
+            <dl class="erp-m-detail-grid mb-3">
+                <div class="erp-m-detail-item">
+                    <dt>Chi nhánh hiện tại</dt>
+                    <dd th:text="${serial.branchName}"></dd>
+                </div>
+                <div class="erp-m-detail-item">
+                    <dt>Phiếu nhập gốc</dt>
+                    <dd>
+                        <span th:if="${serial.receiptId == null}" th:text="${serial.receiptCode}"></span>
+                        <a th:if="${serial.receiptId != null}" th:href="@{/inventory/receipts/{id}(id=${serial.receiptId})}" class="text-primary text-decoration-none font-monospace" th:text="${serial.receiptCode}"></a>
+                    </dd>
+                </div>
+            </dl>
+
+            <p class="small text-secondary mb-0">Tra cứu chỉ đọc, áp dụng mọi chi nhánh. Liên kết chứng từ vẫn kiểm tra quyền và phạm vi chi nhánh riêng.</p>
+        </section>
+
+        <!-- History Timeline -->
+        <section class="erp-m-card">
+            <div class="erp-m-card-head mb-3">
+                <div class="erp-m-card-title-group">
+                    <span class="erp-m-card-icon">
+                        <span class="material-symbols-outlined" style="font-size:20px">timeline</span>
+                    </span>
+                    <h3 class="erp-m-card-title">Dòng thời gian (cũ → mới)</h3>
+                </div>
+            </div>
+
+            <ol class="list-group list-group-numbered">
+                <li th:each="h : ${serial.history}" class="list-group-item py-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <strong class="text-primary" th:text="${(h.fromStatus == null ? 'Đăng ký' : h.fromStatus) + ' → ' + h.toStatus}"></strong>
+                        <time class="small text-secondary" th:text="${#temporals.format(h.changedAt,'dd/MM/yyyy HH:mm:ss')}"></time>
+                    </div>
+                    <div class="small fw-semibold mb-1" th:text="${(h.fromBranch == null ? '—' : h.fromBranch) + ' → ' + (h.toBranch == null ? '—' : h.toBranch)}"></div>
+                    <div class="small">
+                        Thực hiện: <strong th:text="${h.actorName}"></strong> · Chứng từ:
+                        <a th:if="${h.documentUrl != null}" th:href="${h.documentUrl}" class="fw-semibold text-primary font-monospace" th:text="${h.documentCode}"></a>
+                        <span th:if="${h.documentUrl == null}" class="font-monospace" th:text="${h.documentCode}"></span>
+                    </div>
+                    <div class="small text-secondary mt-1" th:if="${h.note}" th:text="${h.note}"></div>
+                </li>
+            </ol>
+        </section>
+    </th:block>
+</main>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Thông tin danh mục')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin/catalog/categories}">Danh mục</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${id == null ? 'Thêm danh mục' : 'Sửa danh mục'}"></span>
+    </nav>
+
+    <!-- Header (Stitch 714a6691636742d69ff6b1e9d93a30a9) -->
+    <header class="erp-m-header">
+        <div>
+            <h1 class="erp-m-title" th:text="${id == null ? 'Thêm danh mục' : 'Sửa danh mục'}"></h1>
+            <p class="erp-m-subtitle">Cập nhật tên danh mục và phân cấp danh mục cha trong hệ thống Thế Giới Điện Máy.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/admin/catalog/categories}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Quay lại</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form th:action="@{${id == null ? '/admin/catalog/categories' : '/admin/catalog/categories/' + id}}"
+                  th:object="${form}" method="post" enctype="multipart/form-data" class="erp-m-card">
+                <div class="erp-m-card-head">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">category</span>
+                        </span>
+                        <div>
+                            <h2 class="erp-m-card-title">Thông tin danh mục</h2>
+                            <p class="erp-m-card-sub">Tên danh mục hiển thị trực tiếp trên thanh điều hướng Storefront và bộ lọc sản phẩm.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="name" class="erp-m-label">Tên danh mục <span class="text-danger">*</span></label>
+                    <input id="name" th:field="*{name}" class="form-control erp-m-input" th:errorclass="is-invalid" maxlength="100" required placeholder="VD: Tivi, Tủ lạnh, Máy giặt...">
+                    <div class="invalid-feedback" th:errors="*{name}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="parentId" class="erp-m-label">Danh mục cha</label>
+                    <select id="parentId" th:field="*{parentId}" class="form-select erp-m-select">
+                        <option value="">Không có (danh mục gốc)</option>
+                        <option th:each="parent : ${parents}" th:if="${id == null or parent.id != id}"
+                                th:value="${parent.id}" th:text="${parent.name}"></option>
+                    </select>
+                    <div class="text-danger small mt-1" th:errors="*{parentId}"></div>
+                    <div class="form-text">Hệ thống sẽ từ chối chọn danh mục con/cháu làm cha.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="image" class="erp-m-label">Ảnh đại diện danh mục (hiển thị trang chủ)</label>
+                    <div class="d-flex align-items-center gap-3 p-3 rounded-3 border bg-light-subtle mb-2">
+                        <div class="d-flex align-items-center justify-content-center rounded-3 bg-white border flex-shrink-0"
+                             style="width:72px;height:72px;overflow:hidden;padding:6px;">
+                            <img id="catImagePreview"
+                                 th:src="${form.imageUrl != null ? form.imageUrl : ''}"
+                                 th:classappend="${form.imageUrl == null} ? ' d-none' : ''"
+                                 alt="Ảnh danh mục" style="max-width:100%;max-height:100%;object-fit:contain;">
+                            <span id="catImagePlaceholder"
+                                  th:classappend="${form.imageUrl != null} ? ' d-none' : ''"
+                                  class="material-symbols-outlined text-secondary" style="font-size:32px">image</span>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                                   class="form-control erp-m-input" onchange="previewCategoryImage(this)">
+                            <div class="form-text mt-1">Hỗ trợ JPG, PNG, WEBP (tối đa 2MB). Nên dùng ảnh vuông hoặc nền trong suốt để hiển thị sắc nét nhất trên trang chủ.</div>
+                        </div>
+                    </div>
+                    <div class="form-check mt-2" th:if="${form.imageUrl != null}">
+                        <input class="form-check-input" type="checkbox" id="removeImage" th:field="*{removeImage}">
+                        <label class="form-check-label small text-danger fw-semibold" for="removeImage">
+                            Xóa ảnh hiện tại (quay về biểu tượng mặc định)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="erp-m-form-footer">
+                    <a th:href="@{/admin/catalog/categories}" class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="erp-m-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size:18px">save</span>
+                        <span>Lưu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">rule</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Quy tắc phân cấp</h2>
+                    </div>
+                </div>
+                <p class="small text-secondary mb-2">Chọn <strong>Không có (danh mục gốc)</strong> nếu đây là ngành hàng cấp cao nhất.</p>
+                <p class="small text-secondary mb-0">Không thể xóa danh mục đang có sản phẩm hoặc danh mục con phụ thuộc.</p>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+    function previewCategoryImage(input) {
+        var preview = document.getElementById('catImagePreview');
+        var placeholder = document.getElementById('catImagePlaceholder');
+        var removeBox = document.getElementById('removeImage');
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                if (placeholder) placeholder.classList.add('d-none');
+                if (removeBox) removeBox.checked = false;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+</body>
+</html>

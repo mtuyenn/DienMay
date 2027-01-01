@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quản trị cửa hàng')}"></head>
+<body class="erp-shell-active">
+
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container-fluid px-3 px-lg-4 pb-5 staff-home-wrap">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between py-4 gap-2">
+        <h1 class="h3 fw-bold mb-0">Quản lý cửa hàng</h1>
+        <a class="btn btn-outline-primary" th:href="@{/}">Xem website</a>
+    </div>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/staff/orders}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">local_shipping</span>
+                    <h2 class="h5 fw-bold">Đơn hàng</h2>
+                    <p class="mb-0 text-secondary">Xác nhận đơn, bàn giao vận chuyển và hoàn tất giao hàng.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/admin/catalog/products}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">devices</span>
+                    <h2 class="h5 fw-bold">Sản phẩm</h2>
+                    <p class="mb-0 text-secondary">Quản lý giá, ảnh và tình trạng kinh doanh.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/inventory/stock}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">inventory_2</span>
+                    <h2 class="h5 fw-bold">Kho hàng</h2>
+                    <p class="mb-0 text-secondary">Xem số lượng có thể bán theo từng sản phẩm.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/inventory/receipts}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">move_to_inbox</span>
+                    <h2 class="h5 fw-bold">Nhập hàng</h2>
+                    <p class="mb-0 text-secondary">Lập phiếu nhập và cập nhật hàng sẵn bán.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/pos/installments}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">calendar_month</span>
+                    <h2 class="h5 fw-bold">Trả góp</h2>
+                    <p class="mb-0 text-secondary">Lập hồ sơ, duyệt và ghi nhận tiền từng kỳ.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/pos/invoices}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">receipt_long</span>
+                    <h2 class="h5 fw-bold">Hóa đơn</h2>
+                    <p class="mb-0 text-secondary">Xem hóa đơn và xử lý yêu cầu trả hàng.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/staff/warranty/lookup}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">build</span>
+                    <h2 class="h5 fw-bold">Bảo hành</h2>
+                    <p class="mb-0 text-secondary">Tra cứu theo serial và cập nhật phiếu sửa chữa.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/marketing/campaigns}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">sell</span>
+                    <h2 class="h5 fw-bold">Khuyến mãi</h2>
+                    <p class="mb-0 text-secondary">Quản lý ưu đãi theo sản phẩm và thời gian.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col" sec:authorize="hasAnyRole('ADMIN')">
+            <a class="card h-100 border-0 shadow-sm text-decoration-none text-body" th:href="@{/admin}">
+                <div class="card-body p-4">
+                    <span class="material-symbols-outlined text-primary mb-3" aria-hidden="true">monitoring</span>
+                    <h2 class="h5 fw-bold">Doanh thu online</h2>
+                    <p class="mb-0 text-secondary">Xem tiền bán hàng sau khi trừ các phiếu trả.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

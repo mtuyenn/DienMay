@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head('Siêu thị điện máy chính hãng')}"></head>
+<body class="storefront-body store-home">
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="home">
+    <div th:if="${success != null or error != null}">
+        <div th:replace="~{fragments/layout :: messages}"></div>
+    </div>
+
+    <section class="campaign" aria-label="Chương trình nổi bật"
+             th:with="hasBanners=${not #lists.isEmpty(heroBanners)}">
+        <div class="campaign-slide" th:each="banner, loop : ${heroBanners}" th:hidden="${not loop.first}">
+            <img class="campaign-photo" th:src="${banner.imageUrl}" alt=""
+                 th:attr="fetchpriority=${loop.first ? 'high' : 'low'}">
+            <div class="campaign-copy">
+                <span class="campaign-label" th:if="${banner.badgeText}" th:text="${banner.badgeText}"></span>
+                <h1 th:text="${banner.title}"></h1>
+                <p th:if="${banner.subtitle}" th:text="${banner.subtitle}"></p>
+                <a class="campaign-link" th:href="${banner.ctaUrl}">
+                    <span th:text="${banner.ctaLabel}"></span><span aria-hidden="true">→</span>
+                </a>
+            </div>
+        </div>
+        <div class="campaign-slide" th:unless="${hasBanners}">
+            <img class="campaign-photo" th:src="@{/images/banners/hero-appliances-vip.jpg}" alt="">
+            <div class="campaign-copy">
+                <span class="campaign-label">Thế Giới Điện Máy</span>
+                <h1>Điện máy cho mọi nhà</h1>
+                <a class="campaign-link" href="#khuyen-mai-online">Khám phá sản phẩm <span aria-hidden="true">→</span></a>
+            </div>
+        </div>
+        <div class="campaign-controls" th:if="${hasBanners and #lists.size(heroBanners) > 1}">
+            <button type="button" data-step="-1" aria-label="Banner trước">‹</button>
+            <button type="button" th:each="banner, loop : ${heroBanners}" class="campaign-dot"
+                    th:aria-label="${'Xem banner ' + loop.count}" th:attr="aria-pressed=${loop.first}"></button>
+            <button type="button" data-step="1" aria-label="Banner sau">›</button>
+        </div>
+    </section>
+
+    <nav id="danh-muc-nhanh" class="home-categories" aria-label="Danh mục nổi bật" th:if="${not #lists.isEmpty(categories)}">
+        <a th:each="c : ${categories}" th:href="@{/products(categoryId=${c.id})}"
+           th:with="photo=${not #strings.isEmpty(c.imageUrl) ? c.imageUrl : categoryPhotos[c.name]}">
+            <img th:if="${photo}" th:src="${photo}" alt="" width="76" height="64">
+            <span class="category-letter" th:unless="${photo}" aria-hidden="true" th:text="${#strings.substring(c.name,0,1)}"></span>
+            <span th:text="${c.name}"></span>
+        </a>
+    </nav>
+
+    <section id="khuyen-mai-online" class="home-shelf home-flash-shell" aria-labelledby="featured-heading"
+             th:with="items=${not #lists.isEmpty(flashSaleProducts) ? flashSaleProducts : products}">
+        <div class="home-heading home-flash-head" th:id="${activeHotMap.isEmpty() and #lists.isEmpty(upcomingDeals)} ? 'deal-dep-co-han'">
+            <div class="home-flash-title-wrap">
+                <h2 id="featured-heading" th:text="${activeFlashMap.isEmpty() ? 'Sản phẩm nổi bật' : 'Khuyến mãi online'}"></h2>
+                <span class="home-flash-chip" th:unless="${activeFlashMap.isEmpty()}">
+                    <span class="material-symbols-outlined" style="font-size:16px">bolt</span>
+                    <span>FLASH SALE · GIẢM ĐẾN 50%</span>
+                </span>
+                <span class="home-flash-timer" id="flashCountdown" th:unless="${activeFlashMap.isEmpty()}" aria-live="off">
+                    Kết thúc trong <strong>00:00:00</strong>
+                </span>
+            </div>
+            <a th:href="@{/products}">Xem tất cả <span aria-hidden="true">→</span></a>
+        </div>
+
+        <th:block th:if="${not #lists.isEmpty(items)}">
+            <div class="home-filters" role="group" aria-label="Lọc theo chương trình và danh mục">
+                <button type="button" data-filter="" aria-pressed="true">Tất cả</button>
+                <button type="button" data-filter="__flash" aria-pressed="false" class="is-promo-pill" th:unless="${activeFlashMap.isEmpty()}">
+                    ⚡ Flash Sale
+                </button>
+                <button type="button" data-filter="__giadung" aria-pressed="false" class="is-promo-pill" th:unless="${activeFlashMap.isEmpty()}">
+                    🔥 Giảm 50% Đồ Gia Dụng
+                </button>
+                <button type="button" th:each="c : ${categories}" th:text="${c.name}"
+                        th:attr="data-filter=${c.name}" aria-pressed="false"></button>
+            </div>
+            <div class="home-grid">
+                <article class="home-product dmx-card" th:each="p : ${items}"
+                         th:with="deal=${activeFlashMap[p.id] ?: activeHotMap[p.id]},
+                                  price=${deal != null ? deal.salePrice : p.price},
+                                  pct=${deal != null ? deal.discountPercent : 0},
+                                  isGiaDung=${deal != null and (p.categoryName == 'Bếp điện' or p.categoryName == 'Máy hút bụi')}"
+                         th:attr="data-category=${p.categoryName},data-has-deal=${deal != null},data-giadung=${isGiaDung}">
+                    <a class="product-info" th:href="@{/products/{id}(id=${p.id})}">
+                        <div class="product-photo">
+                            <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                            <span th:unless="${p.imageUrl}">Đang cập nhật ảnh</span>
+                            <span class="dmx-photo-ribbon is-deep" th:if="${deal != null and pct >= 40}">
+                                GIẢM SỐC GIÁ CHẠM SÀN
+                            </span>
+                            <span class="dmx-photo-ribbon is-flash" th:if="${deal != null and pct < 40}">
+                                FLASH SALE ONLINE
+                            </span>
+                        </div>
+                        <h3 th:text="${p.name}"></h3>
+                        <span class="dmx-online-tag" th:text="${deal != null ? 'Chỉ bán online' : p.brandName}"></span>
+                    </a>
+
+                    <div class="dmx-price-box">
+                        <strong class="dmx-sale-price" th:text="${#numbers.formatDecimal(price,1,'POINT',0,'COMMA') + '₫'}"></strong>
+                        <div class="dmx-old-price-row" th:if="${deal != null}">
+                            <del th:text="${#numbers.formatDecimal(deal.listPrice,1,'POINT',0,'COMMA') + '₫'}"></del>
+                            <span class="dmx-discount-pct" th:text="${'-' + deal.discountPercent + '%'}"></span>
+                        </div>
+                    </div>
+
+                    <div th:if="${deal != null}" class="dmx-quota-bar"
+                         th:with="ratio=${deal.quotaLimit > 0 ? (deal.remainingQuota * 100 / deal.quotaLimit) : 0},
+                                  barWidth=${ratio < 22 ? 22 : (ratio > 100 ? 100 : ratio)}">
+                        <span class="dmx-quota-flame" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
+                                <path d="M12.5 2C12.8 5.2 10.2 6.8 9.4 9.2C8.9 10.7 9.4 12.1 10.2 12.8C9.9 11.4 10.8 10.2 12 9.6C12.2 11.6 14 12.7 14 14.8C14 16.5 12.7 17.8 11.2 17.8C9.6 17.8 8.4 16.6 8.4 15C8.4 13.7 9.1 12.6 9.5 11.6C7.1 12.7 5.5 14.9 5.5 17.4C5.5 20.5 8.2 22.5 12 22.5C16.2 22.5 19 19.6 19 15.6C19 10.7 15.4 6.2 12.5 2Z" fill="#FF5A00"/>
+                                <path d="M12.2 12.4C11.1 13.4 10.5 14.6 10.5 16C10.5 17.8 11.7 19.2 13.3 19.2C15 19.2 16.2 17.9 16.2 16.1C16.2 14.1 14.5 12.8 12.2 12.4Z" fill="#FFE047"/>
+                            </svg>
+                        </span>
+                        <span class="dmx-quota-fill" th:style="${'width:' + barWidth + '%'}"></span>
+                        <span class="dmx-quota-text" th:text="${'Còn ' + deal.remainingQuota + '/' + deal.quotaLimit + ' Suất'}"></span>
+                    </div>
+
+                    <div class="dmx-card-actions">
+                        <form th:action="@{/cart/items}" method="post">
+                            <input type="hidden" name="productId" th:value="${p.id}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" class="dmx-buy-btn" th:aria-label="${'Mua ngay ' + p.name}">Mua ngay</button>
+                        </form>
+                        <label class="dmnn-cmp-check">
+                            <input type="checkbox" data-compare-toggle th:aria-label="${'So sánh ' + p.name}"
+                                   th:attr="data-id=${p.id},data-name=${p.name},data-price=${price},data-image=${p.imageUrl ?: ''},data-brand=${p.brandName},data-category=${p.categoryName}">
+                            <span>So sánh</span>
+                        </label>
+                    </div>
+                </article>
+            </div>
+            <button class="home-more" type="button" hidden>Xem thêm sản phẩm <span aria-hidden="true">⌄</span></button>
+            <p class="home-filter-empty" role="status" hidden>Chưa có sản phẩm khuyến mãi trong mục này.</p>
+        </th:block>
+        <p th:if="${#lists.isEmpty(items)}">Cửa hàng đang cập nhật sản phẩm.</p>
+    </section>
+
+    <!-- Các liên kết từ banner và menu vẫn trỏ tới đây khi chưa có ưu đãi riêng. -->
+    <div th:id="${not activeHotMap.isEmpty() or not #lists.isEmpty(upcomingDeals)} ? 'deal-dep-co-han'">
+        <section class="home-offers" th:if="${not activeHotMap.isEmpty()}">
+            <div class="home-heading">
+                <h2>Deal đẹp có hạn</h2>
+                <a th:href="@{/products}">Xem thêm <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="home-offer-list">
+                <a th:each="p : ${hotDealProducts}" th:if="${activeHotMap.containsKey(p.id)}"
+                   th:href="@{/products/{id}(id=${p.id})}" th:with="deal=${activeHotMap[p.id]}">
+                    <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                    <span>
+                        <span class="offer-title" th:text="${p.name}"></span>
+                        <strong th:text="${#numbers.formatDecimal(deal.salePrice,1,'POINT',0,'COMMA') + '₫'}"></strong>
+                        <span class="offer-old-row">
+                            <del th:text="${#numbers.formatDecimal(deal.listPrice,1,'POINT',0,'COMMA') + '₫'}"></del>
+                            <em th:text="${'-' + deal.discountPercent + '%'}"></em>
+                        </span>
+                        <small th:text="${'Còn ' + deal.remainingQuota + '/' + deal.quotaLimit + ' suất'}"></small>
+                    </span>
+                </a>
+            </div>
+        </section>
+        <section class="home-offers" th:if="${not #lists.isEmpty(upcomingDeals)}">
+            <h2>Sắp mở bán</h2>
+            <div class="home-offer-list">
+                <a th:each="deal : ${upcomingDeals}" th:if="${upcomingCards.containsKey(deal.productId)}"
+                   th:href="@{/products/{id}(id=${deal.productId})}" th:with="p=${upcomingCards[deal.productId]}">
+                    <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                    <span>
+                        <span th:text="${p.name}"></span>
+                        <strong th:text="${#numbers.formatDecimal(deal.salePrice,1,'POINT',0,'COMMA') + '₫'}"></strong>
+                        <small th:text="${'Giảm ' + deal.discountPercent + '% · ' + deal.quotaLimit + ' suất'}"></small>
+                        <small th:text="${'Mở lúc ' + #temporals.format(deal.startsAt,'HH:mm dd/MM')}"></small>
+                    </span>
+                </a>
+            </div>
+        </section>
+        <nav class="home-brands" th:if="${not #lists.isEmpty(navBrands)}" aria-label="Mua theo thương hiệu">
+            <h2>Thương hiệu</h2>
+            <div>
+                <a th:each="brand : ${navBrands}" th:href="@{/products(brandId=${brand.id})}" th:text="${brand.name}"></a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Tin tức & Chương trình Khuyến mãi (Blog Marketing) -->
+    <section id="tin-khuyen-mai" class="home-guides" aria-labelledby="guides-heading">
+        <div class="home-heading">
+            <div>
+                <h2 id="guides-heading">Tin tức &amp; Chương trình Khuyến mãi</h2>
+                <p class="home-blog-sub">Cập nhật Flash Sale, ưu đãi Đồ Gia Dụng giảm 50%, mã Voucher và cẩm nang chọn mua điện máy</p>
+            </div>
+            <a th:href="@{/tin-tuc}">Xem tất cả bài viết <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="home-blog-grid" th:if="${blogPosts != null and not #lists.isEmpty(blogPosts)}">
+            <a class="home-blog-card" th:each="post : ${blogPosts}" th:href="@{/tin-tuc/{slug}(slug=${post.slug})}">
+                <div class="home-blog-thumb">
+                    <img th:src="${post.coverImage}" th:alt="${post.title}" loading="lazy">
+                    <span class="home-blog-badge" th:text="${post.categoryBadge}"></span>
+                </div>
+                <div class="home-blog-body">
+                    <div class="home-blog-meta">
+                        <span th:text="${post.publishedDate}"></span>
+                        <span>·</span>
+                        <span th:text="${post.readTime}"></span>
+                    </div>
+                    <h3 th:text="${post.title}"></h3>
+                    <p th:text="${post.summary}"></p>
+                    <div class="home-blog-foot">
+                        <span class="home-blog-voucher" th:if="${post.voucherCode != null}" th:text="${'Mã: ' + post.voucherCode}"></span>
+                        <span class="home-blog-link">Xem chương trình →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Fallback gọn nếu blogService không nạp trong unit test MVC cô lập -->
+        <div class="home-guide-list" th:if="${blogPosts == null or #lists.isEmpty(blogPosts)}">
+            <a th:href="@{/tin-tuc}">
+                <img th:src="@{/images/banners/hero-festive-sale.jpg}" alt="Chương trình khuyến mãi Đồ Gia Dụng" loading="lazy">
+                <div>
+                    <h3>Siêu Sale Đồ Gia Dụng giảm đến 50%</h3>
+                    <p>Khám phá các chương trình khuyến mãi online, Flash Sale và mã giảm giá đang áp dụng.</p>
+                    <span>Xem chi tiết →</span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <section class="home-warranty">
+        <div>
+            <h2>Tra cứu bảo hành điện tử</h2>
+            <p>Kiểm tra thời hạn bảo hành và lịch sử sửa chữa của thiết bị.</p>
+        </div>
+        <form th:action="@{/warranty}" method="post">
+            <input name="serialNo" aria-label="Số serial hoặc IMEI" placeholder="Nhập số serial hoặc IMEI" required maxlength="30">
+            <button type="submit">Tra cứu</button>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script th:src="@{/js/home.js}" defer></script>
+</body>
+</html>

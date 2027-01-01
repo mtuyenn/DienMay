@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Siêu thị Điện máy chính hãng')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-3 py-md-4 dmx-plp-main"
+      th:with="activeCats=${categories != null ? categories.?[id == __${categoryId != null ? categoryId : -1}__] : null},
+               selectedCat=${activeCats != null and !#lists.isEmpty(activeCats) ? activeCats[0] : null},
+               activeBrands=${brands != null ? brands.?[id == __${brandId != null ? brandId : -1}__] : null},
+               selectedBrand=${activeBrands != null and !#lists.isEmpty(activeBrands) ? activeBrands[0] : null},
+               hasAnyFilter=${categoryId != null or brandId != null or minPrice != null or maxPrice != null or (keyword != null and !#strings.isEmpty(keyword))}">
+
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- 1. DYNAMIC BREADCRUMB -->
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="store-breadcrumb mb-0">
+            <li>
+                <a th:href="@{/}">
+                    <span class="material-symbols-outlined" style="font-size:16px">home</span>
+                    <span>Trang chủ</span>
+                </a>
+            </li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li>
+                <a th:if="${hasAnyFilter}" th:href="@{/products}">Điện máy chính hãng</a>
+                <span th:unless="${hasAnyFilter}" class="store-breadcrumb-current">Điện máy chính hãng</span>
+            </li>
+            <th:block th:if="${selectedCat != null}">
+                <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+                <li class="store-breadcrumb-current" th:text="${selectedCat.name}"></li>
+            </th:block>
+            <th:block th:if="${selectedBrand != null}">
+                <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+                <li class="store-breadcrumb-current" th:text="${'Hãng ' + selectedBrand.name}"></li>
+            </th:block>
+            <th:block th:if="${keyword != null and !#strings.isEmpty(keyword)}">
+                <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+                <li class="store-breadcrumb-current" th:text="${'Tìm kiếm: “' + keyword + '”'}"></li>
+            </th:block>
+        </ol>
+    </nav>
+
+    <!-- 2. COMPACT CONTEXTUAL CATEGORY BANNER (Đổi tiêu đề thông minh theo Ngành hàng / Hãng / Từ khóa) -->
+    <section class="dmx-plp-banner">
+        <div class="dmx-plp-banner-left">
+            <div class="dmx-plp-banner-thumb" th:if="${selectedCat != null and selectedCat.imageUrl != null}">
+                <img th:src="${selectedCat.imageUrl}" th:alt="${selectedCat.name}">
+            </div>
+            <div>
+                <div class="dmx-plp-eyebrow">
+                    <span class="material-symbols-outlined" style="font-size:14px;font-variation-settings:'FILL' 1;">verified</span>
+                    <span>THẾ GIỚI ĐIỆN MÁY • CHÍNH HÃNG 100%</span>
+                </div>
+                <h1 class="dmx-plp-title">
+                    <span th:if="${keyword != null and !#strings.isEmpty(keyword)}"
+                          th:text="${'Kết quả tìm kiếm: “' + keyword + '”'}"></span>
+                    <span th:if="${(keyword == null or #strings.isEmpty(keyword)) and selectedCat != null and selectedBrand != null}"
+                          th:text="${selectedCat.name + ' ' + selectedBrand.name + ' chính hãng'}"></span>
+                    <span th:if="${(keyword == null or #strings.isEmpty(keyword)) and selectedCat != null and selectedBrand == null}"
+                          th:text="${selectedCat.name + ' chính hãng'}"></span>
+                    <span th:if="${(keyword == null or #strings.isEmpty(keyword)) and selectedCat == null and selectedBrand != null}"
+                          th:text="${'Gian hàng chính hãng ' + selectedBrand.name}"></span>
+                    <span th:if="${(keyword == null or #strings.isEmpty(keyword)) and selectedCat == null and selectedBrand == null}">
+                        Siêu Thị Điện Máy Chính Hãng
+                    </span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="dmx-plp-perks d-none d-lg-flex">
+            <div class="dmx-plp-perk">
+                <span class="material-symbols-outlined">verified_user</span>
+                <div>
+                    <strong>Bảo hành Serial/IMEI</strong>
+                    <small>Điện tử toàn quốc</small>
+                </div>
+            </div>
+            <div class="dmx-plp-perk">
+                <span class="material-symbols-outlined">local_shipping</span>
+                <div>
+                    <strong>Giao lắp trong 2H</strong>
+                    <small>Chuẩn kỹ thuật</small>
+                </div>
+            </div>
+            <div class="dmx-plp-perk">
+                <span class="material-symbols-outlined">published_with_changes</span>
+                <div>
+                    <strong>Đổi trả minh bạch</strong>
+                    <small>Hỗ trợ tận tâm</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. VISUAL CATEGORY SWITCHER STRIP (Chuyển nhanh giữa các ngành hàng có ảnh giống Điện máy XANH) -->
+    <section class="dmx-plp-cat-strip" th:if="${categories != null and !#lists.isEmpty(categories)}" aria-label="Chọn nhanh ngành hàng">
+        <a class="dmx-plp-cat-pill"
+           th:classappend="${categoryId == null} ? ' active' : ''"
+           th:href="@{/products(keyword=${keyword},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+            <span class="dmx-plp-cat-pill-icon all">
+                <span class="material-symbols-outlined">grid_view</span>
+            </span>
+            <span class="dmx-plp-cat-pill-name">Tất cả</span>
+        </a>
+
+        <a class="dmx-plp-cat-pill"
+           th:each="c : ${categories}"
+           th:classappend="${c.id == categoryId} ? ' active' : ''"
+           th:href="@{/products(keyword=${keyword},categoryId=${c.id},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+            <span class="dmx-plp-cat-pill-icon">
+                <img th:if="${c.imageUrl != null}" th:src="${c.imageUrl}" th:alt="${c.name}" loading="lazy">
+                <span th:unless="${c.imageUrl != null}" class="material-symbols-outlined">devices</span>
+            </span>
+            <span class="dmx-plp-cat-pill-name" th:text="${c.name}"></span>
+        </a>
+    </section>
+
+    <!-- 4. UNIFIED HORIZONTAL FILTER BOX (Bỏ cột trái trùng lặp — Chuẩn Điện máy XANH) -->
+    <section class="dmx-plp-filter-box" aria-label="Bộ lọc thương hiệu và mức giá">
+        <!-- Row 1: Hãng sản xuất -->
+        <div class="dmx-plp-filter-row" th:if="${brands != null and !#lists.isEmpty(brands)}">
+            <span class="dmx-plp-filter-label">
+                <span class="material-symbols-outlined">sell</span>
+                <span>Hãng:</span>
+            </span>
+            <div class="dmx-plp-pills-wrap">
+                <a class="dmx-plp-brand-pill" th:classappend="${brandId == null} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+                    Tất cả hãng
+                </a>
+                <a class="dmx-plp-brand-pill" th:each="b : ${brands}"
+                   th:classappend="${b.id == brandId} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${b.id},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}"
+                   th:text="${b.name}"></a>
+            </div>
+        </div>
+
+        <!-- Row 2: Khoảng giá điện máy + Chọn giá tùy ý -->
+        <div class="dmx-plp-filter-row">
+            <span class="dmx-plp-filter-label">
+                <span class="material-symbols-outlined">payments</span>
+                <span>Mức giá:</span>
+            </span>
+            <div class="dmx-plp-pills-wrap">
+                <a class="dmx-plp-price-pill" th:classappend="${minPrice == null and maxPrice == null} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},sort=${sort})}">
+                    Tất cả
+                </a>
+                <a class="dmx-plp-price-pill"
+                   th:classappend="${minPrice == null and maxPrice != null and maxPrice.longValue() == 2000000} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},maxPrice=2000000,sort=${sort})}">
+                    Dưới 2 triệu
+                </a>
+                <a class="dmx-plp-price-pill"
+                   th:classappend="${minPrice != null and minPrice.longValue() == 2000000 and maxPrice != null and maxPrice.longValue() == 5000000} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=2000000,maxPrice=5000000,sort=${sort})}">
+                    Từ 2 - 5 triệu
+                </a>
+                <a class="dmx-plp-price-pill"
+                   th:classappend="${minPrice != null and minPrice.longValue() == 5000000 and maxPrice != null and maxPrice.longValue() == 10000000} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=5000000,maxPrice=10000000,sort=${sort})}">
+                    Từ 5 - 10 triệu
+                </a>
+                <a class="dmx-plp-price-pill"
+                   th:classappend="${minPrice != null and minPrice.longValue() == 10000000 and maxPrice != null and maxPrice.longValue() == 20000000} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=10000000,maxPrice=20000000,sort=${sort})}">
+                    Từ 10 - 20 triệu
+                </a>
+                <a class="dmx-plp-price-pill"
+                   th:classappend="${minPrice != null and minPrice.longValue() == 20000000 and maxPrice == null} ? ' active' : ''"
+                   th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=20000000,sort=${sort})}">
+                    Trên 20 triệu
+                </a>
+
+                <button type="button" class="dmx-plp-custom-price-btn"
+                        onclick="document.getElementById('dmxCustomPriceRow').classList.toggle('d-none')">
+                    <span class="material-symbols-outlined" style="font-size:15px">tune</span>
+                    <span>Nhập khoảng giá</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Collapsible Custom Price Input Row -->
+        <form method="get" th:action="@{/products}" id="dmxCustomPriceRow"
+              class="dmx-plp-custom-price-row"
+              th:classappend="${minPrice == null and maxPrice == null} ? ' d-none' : ''">
+            <input type="hidden" name="keyword" th:if="${keyword != null and !#strings.isEmpty(keyword)}" th:value="${keyword}">
+            <input type="hidden" name="categoryId" th:if="${categoryId != null}" th:value="${categoryId}">
+            <input type="hidden" name="brandId" th:if="${brandId != null}" th:value="${brandId}">
+            <input type="hidden" name="sort" th:if="${sort != null}" th:value="${sort}">
+            <span class="small fw-semibold text-secondary">Nhập giá (VNĐ):</span>
+            <input type="number" min="0" step="1000" name="minPrice" class="form-control form-control-sm dmx-price-input"
+                   th:value="${minPrice}" placeholder="Giá từ (VD: 3000000)">
+            <span class="text-secondary">—</span>
+            <input type="number" min="0" step="1000" name="maxPrice" class="form-control form-control-sm dmx-price-input"
+                   th:value="${maxPrice}" placeholder="Giá đến (VD: 15000000)">
+            <button type="submit" class="btn btn-sm btn-primary fw-bold px-3 rounded-pill">Áp dụng</button>
+        </form>
+
+        <!-- Active Filter Tags Row -->
+        <div class="dmx-plp-active-row" th:if="${hasAnyFilter}">
+            <span class="small text-secondary fw-semibold">Đang lọc theo:</span>
+            <a th:if="${selectedCat != null}" class="dmx-plp-active-tag"
+               th:href="@{/products(keyword=${keyword},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+                <span th:text="${selectedCat.name}"></span>
+                <span class="material-symbols-outlined">close</span>
+            </a>
+            <a th:if="${selectedBrand != null}" class="dmx-plp-active-tag"
+               th:href="@{/products(keyword=${keyword},categoryId=${categoryId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+                <span th:text="${'Hãng: ' + selectedBrand.name}"></span>
+                <span class="material-symbols-outlined">close</span>
+            </a>
+            <a th:if="${keyword != null and !#strings.isEmpty(keyword)}" class="dmx-plp-active-tag"
+               th:href="@{/products(categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}">
+                <span th:text="${'Từ khóa: “' + keyword + '”'}"></span>
+                <span class="material-symbols-outlined">close</span>
+            </a>
+            <a th:if="${minPrice != null or maxPrice != null}" class="dmx-plp-active-tag"
+               th:href="@{/products(keyword=${keyword},categoryId=${categoryId},brandId=${brandId},sort=${sort})}">
+                <span>Khoảng giá đã chọn</span>
+                <span class="material-symbols-outlined">close</span>
+            </a>
+            <a th:href="@{/products}" class="dmx-plp-clear-all">Xóa tất cả</a>
+        </div>
+    </section>
+
+    <!-- 5. SORT TOOLBAR & FULL-WIDTH PRODUCT GRID -->
+    <section th:unless="${page.empty}">
+        <div class="dmx-plp-sort-bar">
+            <div class="dmx-plp-count">
+                Tìm thấy <strong th:text="${page.totalElements}">0</strong>
+                <span th:text="${selectedCat != null ? selectedCat.name : 'sản phẩm điện máy'}">sản phẩm</span>
+                <span class="text-secondary small" th:if="${page.totalPages > 1}"
+                      th:text="${'(Trang ' + (page.number + 1) + '/' + page.totalPages + ')'}"></span>
+            </div>
+
+            <div class="dmx-plp-sort-links">
+                <span class="dmx-plp-sort-label d-none d-sm-inline">Xếp theo:</span>
+                <a class="dmx-plp-sort-tab" th:classappend="${sort == 'newest' or sort == null} ? ' active' : ''"
+                   th:href="@{/products(page=0,keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort='newest')}">
+                    Nổi bật
+                </a>
+                <a class="dmx-plp-sort-tab" th:classappend="${sort == 'priceAsc'} ? ' active' : ''"
+                   th:href="@{/products(page=0,keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort='priceAsc')}">
+                    Giá thấp → cao
+                </a>
+                <a class="dmx-plp-sort-tab" th:classappend="${sort == 'priceDesc'} ? ' active' : ''"
+                   th:href="@{/products(page=0,keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort='priceDesc')}">
+                    Giá cao → thấp
+                </a>
+            </div>
+        </div>
+
+        <!-- 4-COLUMN RETAIL PRODUCT CARDS (12 SP/trang = 3 hàng đầy đặn, không lẻ ô) -->
+        <div class="dmx-plp-grid">
+            <article class="dmx-plp-card" th:each="p : ${page.content}"
+                     th:with="deal=${activeDealMap != null ? activeDealMap[p.id] : null}">
+                <div class="dmx-plp-card-top">
+                    <div class="dmx-plp-card-badges">
+                        <span th:if="${deal != null}" class="dmx-plp-badge-promo" style="background:#dc2626;color:#fff"
+                              th:text="${'⚡ FLASH SALE -' + deal.discountPercent + '%'}"></span>
+                        <span class="dmx-plp-badge-brand" th:text="${p.brandName}"></span>
+                    </div>
+
+                    <a th:href="@{/products/{id}(id=${p.id})}" class="dmx-plp-card-media">
+                        <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                        <span th:unless="${p.imageUrl}" class="dmx-prod-no-img">
+                            <span class="material-symbols-outlined" style="font-size:42px">devices</span>
+                            <span>Chưa có ảnh</span>
+                        </span>
+                    </a>
+
+                    <div class="dmx-plp-card-cat" th:text="${deal != null ? ('⚡ ' + deal.campaignName + ' · Còn ' + deal.remainingQuota + '/' + deal.quotaLimit + ' suất') : p.categoryName}"></div>
+                    <a class="dmx-plp-card-name" th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}" th:title="${p.name}"></a>
+                </div>
+
+                <div class="dmx-plp-card-bot">
+                    <div class="dmx-plp-price-row d-flex align-items-baseline gap-2 flex-wrap">
+                        <span class="dmx-plp-price"
+                              th:text="${#numbers.formatDecimal(deal != null ? deal.salePrice : p.price,1,'POINT',0,'COMMA') + '₫'}"></span>
+                        <span th:if="${deal != null}" class="small text-secondary text-decoration-line-through"
+                              th:text="${#numbers.formatDecimal(deal.listPrice,1,'POINT',0,'COMMA') + '₫'}"></span>
+                    </div>
+                    <div class="dmx-plp-actions">
+                        <form th:action="@{/cart/items}" method="post" class="flex-grow-1" style="margin:0">
+                            <input type="hidden" name="productId" th:value="${p.id}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button class="dmx-plp-add-btn" type="submit">
+                                <span class="material-symbols-outlined" style="font-size:17px">add_shopping_cart</span>
+                                <span>Thêm vào giỏ</span>
+                            </button>
+                        </form>
+                        <label class="dmnn-cmp-check" title="Thêm vào khay so sánh (tối đa 4 SP)">
+                            <input type="checkbox"
+                                   data-compare-toggle
+                                   th:attr="data-id=${p.id},data-name=${p.name},data-price=${deal != null ? deal.salePrice : p.price},data-image=${p.imageUrl != null ? p.imageUrl : ''},data-brand=${p.brandName},data-category=${p.categoryName}">
+                            <span>So sánh</span>
+                        </label>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- PAGINATION -->
+        <nav th:if="${page.totalPages > 1}" class="store-pagination mt-4" aria-label="Phân trang">
+            <a th:class="${'store-page-btn' + (page.hasPrevious() ? '' : ' disabled')}"
+               th:href="${page.hasPrevious()} ? @{/products(page=${page.number - 1},keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})} : '#'">
+                <span class="material-symbols-outlined" style="font-size:18px">chevron_left</span>
+                <span>Trước</span>
+            </a>
+            <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                <a th:class="${'store-page-btn' + (i == page.number ? ' active' : '')}"
+                   th:href="@{/products(page=${i},keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})}"
+                   th:text="${i + 1}"></a>
+            </th:block>
+            <a th:class="${'store-page-btn' + (page.hasNext() ? '' : ' disabled')}"
+               th:href="${page.hasNext()} ? @{/products(page=${page.number + 1},keyword=${keyword},categoryId=${categoryId},brandId=${brandId},minPrice=${minPrice},maxPrice=${maxPrice},sort=${sort})} : '#'">
+                <span>Sau</span>
+                <span class="material-symbols-outlined" style="font-size:18px">chevron_right</span>
+            </a>
+        </nav>
+    </section>
+
+    <!-- EMPTY SEARCH STATE -->
+    <section th:if="${page.empty}" class="store-notfound-card my-3">
+        <div class="store-notfound-graphic">
+            <span class="material-symbols-outlined" style="font-size:46px">search_off</span>
+        </div>
+        <h2 class="h4 fw-bold mb-2">Không tìm thấy sản phẩm phù hợp</h2>
+        <p class="text-secondary mb-3">
+            Chưa có sản phẩm khớp với
+            <strong class="text-danger" th:if="${keyword != null and !#strings.isEmpty(keyword)}" th:text="${'“' + keyword + '”'}"></strong>
+            <span th:unless="${keyword != null and !#strings.isEmpty(keyword)}">bộ lọc bạn đang chọn</span>.
+        </p>
+
+        <form th:action="@{/products}" method="get" class="d-flex gap-2 mx-auto my-3" style="max-width: 460px;">
+            <input type="text" name="keyword" class="form-control rounded-pill px-3" placeholder="Thử tìm: Tivi, Tủ lạnh, Máy lạnh, iPhone..." th:value="${keyword}" maxlength="100">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 text-nowrap fw-bold">Tìm lại</button>
+        </form>
+
+        <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+            <a class="btn btn-primary rounded-pill px-4 fw-bold" th:href="@{/products}">Xem tất cả sản phẩm</a>
+            <a class="btn btn-outline-secondary rounded-pill px-4" th:href="@{/}">Về trang chủ</a>
+        </div>
+    </section>
+
+    <!-- COMPACT CARE BANNER -->
+    <section class="store-newsletter-banner dmx-warranty-banner mt-4 mb-2">
+        <div class="d-flex align-items-center gap-3">
+            <div class="dmx-warranty-icon-box">
+                <span class="material-symbols-outlined" style="font-size:30px;color:#FFD644;font-variation-settings:'FILL' 1;">support_agent</span>
+            </div>
+            <div>
+                <h3 class="h6 fw-bold text-white mb-1">Tư Vấn Chọn Mua &amp; Kiểm Tra Bảo Hành Điện Tử Chính Hãng</h3>
+                <p class="small mb-0" style="color: rgba(255,255,255,0.86);">
+                    Mỗi sản phẩm xuất kho đều được kích hoạt bảo hành theo mã Serial / IMEI minh bạch và hỗ trợ giao lắp tận nơi.
+                </p>
+            </div>
+        </div>
+        <a th:href="@{/warranty}" class="dmx-warranty-btn text-decoration-none">
+            <span class="material-symbols-outlined" style="font-size:18px">verified_user</span>
+            <span>Tra cứu bảo hành</span>
+        </a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mã giảm giá (Voucher)')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Mã giảm giá (Voucher)</span>
+    </nav>
+
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Quản lý Mã giảm giá (Voucher)</h1>
+                <span class="erp-m-pill" th:text="${#lists.size(vouchers) + ' mã'}"></span>
+            </div>
+            <p class="erp-m-subtitle">Tạo mã, đặt điều kiện sử dụng và duyệt trước khi áp dụng.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/marketing/campaigns}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">local_offer</span>
+                <span>Chiến dịch Flash Sale</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Create Proposal Form -->
+    <section class="erp-m-card">
+        <div class="erp-m-card-head mb-3">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-card-icon"><span class="material-symbols-outlined" style="font-size:20px">add_card</span></span>
+                <h2 class="erp-m-card-title">Soạn đề xuất mã giảm giá mới</h2>
+            </div>
+        </div>
+        <form method="post" th:action="@{/marketing/vouchers}" th:object="${voucherForm}" class="row g-3">
+            <div class="col-md-3">
+                <label for="code" class="erp-m-label">Mã Voucher *</label>
+                <input id="code" th:field="*{code}" class="form-control erp-m-input text-uppercase font-monospace" placeholder="VD: TGDM500K" required maxlength="40">
+            </div>
+            <div class="col-md-5">
+                <label for="name" class="erp-m-label">Tên chương trình *</label>
+                <input id="name" th:field="*{name}" class="form-control erp-m-input" placeholder="VD: Ưu đãi khai trương giảm 500K" required maxlength="120">
+            </div>
+            <div class="col-md-4">
+                <label for="discountType" class="erp-m-label">Loại giảm *</label>
+                <select id="discountType" th:field="*{discountType}" class="form-select erp-m-select">
+                    <option value="FIXED_AMOUNT">Giảm tiền mặt (VNĐ)</option>
+                    <option value="PERCENT">Giảm theo phần trăm (%)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="discountValue" class="erp-m-label">Giá trị giảm *</label>
+                <input id="discountValue" th:field="*{discountValue}" type="number" min="1" step="1" class="form-control erp-m-input" placeholder="VD: 500000 hoặc 10" required>
+            </div>
+            <div class="col-md-3">
+                <label for="maxDiscountAmount" class="erp-m-label">Giảm tối đa (nếu %)</label>
+                <input id="maxDiscountAmount" th:field="*{maxDiscountAmount}" type="number" min="1" step="1" class="form-control erp-m-input" placeholder="VD: 1000000">
+            </div>
+            <div class="col-md-3">
+                <label for="minOrderAmount" class="erp-m-label">Đơn tối thiểu (VNĐ)</label>
+                <input id="minOrderAmount" th:field="*{minOrderAmount}" type="number" min="0" step="1" class="form-control erp-m-input" placeholder="VD: 5000000">
+            </div>
+            <div class="col-md-3">
+                <label for="usageLimit" class="erp-m-label">Tổng lượt dùng *</label>
+                <input id="usageLimit" th:field="*{usageLimit}" type="number" min="1" max="100000" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-4">
+                <label for="startsAt" class="erp-m-label">Bắt đầu từ *</label>
+                <input id="startsAt" th:field="*{startsAt}" type="datetime-local" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-4">
+                <label for="endsAt" class="erp-m-label">Kết thúc lúc *</label>
+                <input id="endsAt" th:field="*{endsAt}" type="datetime-local" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-4">
+                <label for="description" class="erp-m-label">Ghi chú / Điều kiện</label>
+                <input id="description" th:field="*{description}" class="form-control erp-m-input" maxlength="255" placeholder="Áp dụng đơn online toàn hệ thống...">
+            </div>
+            <div class="col-12 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">Gửi đề xuất chờ duyệt</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Status Filter -->
+    <section class="erp-m-card">
+        <form method="get" th:action="@{/marketing/vouchers}" class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="small fw-semibold text-secondary">Lọc trạng thái:</span>
+            <a th:href="@{/marketing/vouchers}" class="btn btn-sm" th:classappend="${status == null ? 'btn-primary' : 'btn-outline-secondary'}">Tất cả</a>
+            <a th:href="@{/marketing/vouchers(status='PENDING_APPROVAL')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'PENDING_APPROVAL' ? 'btn-warning text-dark' : 'btn-outline-secondary'}">Chờ duyệt</a>
+            <a th:href="@{/marketing/vouchers(status='APPROVED')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'APPROVED' ? 'btn-success' : 'btn-outline-secondary'}">Đã duyệt</a>
+            <a th:href="@{/marketing/vouchers(status='REJECTED')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary'}">Từ chối</a>
+            <a th:href="@{/marketing/vouchers(status='DISABLED')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'DISABLED' ? 'btn-secondary' : 'btn-outline-secondary'}">Tạm ngưng</a>
+        </form>
+    </section>
+
+    <!-- Voucher List -->
+    <section class="erp-m-table-card">
+        <div class="table-responsive">
+            <table class="table erp-m-table align-middle">
+                <thead>
+                <tr>
+                    <th>Mã / Chương trình</th>
+                    <th>Mức giảm &amp; Điều kiện</th>
+                    <th>Lượt dùng</th>
+                    <th>Hiệu lực</th>
+                    <th>Trạng thái</th>
+                    <th>Người lập / Duyệt</th>
+                    <th class="text-end">Phê duyệt (ADMIN)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${vouchers}">
+                    <td>
+                        <span class="erp-m-code-badge font-monospace mb-1" th:text="${v.code}"></span>
+                        <div class="fw-bold" th:text="${v.name}"></div>
+                        <div class="small text-secondary" th:if="${v.description}" th:text="${v.description}"></div>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-primary"
+                             th:text="${v.discountType.name() == 'PERCENT' ? ('Giảm ' + #numbers.formatDecimal(v.discountValue,1,'POINT',0,'COMMA') + '%') : ('Giảm ' + #numbers.formatDecimal(v.discountValue,1,'POINT',0,'COMMA') + ' đ')}"></div>
+                        <div class="small text-secondary" th:if="${v.maxDiscountAmount != null}"
+                             th:text="${'Tối đa: ' + #numbers.formatDecimal(v.maxDiscountAmount,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                        <div class="small text-secondary"
+                             th:text="${'Đơn từ: ' + #numbers.formatDecimal(v.minOrderAmount,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                    </td>
+                    <td>
+                        <strong th:text="${v.usedCount + ' / ' + v.usageLimit}"></strong>
+                    </td>
+                    <td class="small">
+                        <div th:text="${#temporals.format(v.startsAt,'dd/MM/yyyy HH:mm')}"></div>
+                        <div class="text-secondary" th:text="${'→ ' + #temporals.format(v.endsAt,'dd/MM/yyyy HH:mm')}"></div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${v.status.name() == 'APPROVED' ? (v.liveNow ? 'text-bg-success' : 'text-bg-primary') : (v.status.name() == 'PENDING_APPROVAL' ? 'text-bg-warning text-dark' : (v.status.name() == 'REJECTED' ? 'text-bg-danger' : 'text-bg-secondary'))}"
+                              th:text="${v.status.name() == 'APPROVED' ? (v.liveNow ? 'Đang chạy' : 'Đã duyệt') : (v.status.name() == 'PENDING_APPROVAL' ? 'Chờ duyệt' : (v.status.name() == 'REJECTED' ? 'Từ chối' : 'Tạm ngưng'))}"></span>
+                        <div class="small text-danger mt-1" th:if="${v.rejectionReason}" th:text="${'Lý do: ' + v.rejectionReason}"></div>
+                    </td>
+                    <td class="small">
+                        <div>Lập: <strong th:text="${v.createdByName}"></strong></div>
+                        <div th:if="${v.approvedByName}" class="text-secondary">Duyệt: <span th:text="${v.approvedByName}"></span></div>
+                    </td>
+                    <td class="text-end">
+                        <div th:if="${v.status.name() == 'PENDING_APPROVAL'}" class="d-flex flex-column gap-1 align-items-end">
+                            <form method="post" th:action="@{/marketing/vouchers/{id}/approve(id=${v.id})}">
+                                <button type="submit" class="btn btn-sm btn-success fw-semibold">Phê duyệt</button>
+                            </form>
+                            <form method="post" th:action="@{/marketing/vouchers/{id}/reject(id=${v.id})}" class="d-flex gap-1">
+                                <input name="reason" class="form-control form-control-sm" style="width:140px" placeholder="Lý do từ chối..." required minlength="3">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                            </form>
+                        </div>
+                        <form th:if="${v.status.name() == 'APPROVED'}" method="post" th:action="@{/marketing/vouchers/{id}/disable(id=${v.id})}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Tạm ngưng</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(vouchers)}">
+                    <td colspan="7" class="text-center text-secondary py-5">Chưa có mã giảm giá nào.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

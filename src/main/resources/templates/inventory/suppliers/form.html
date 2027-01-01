@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Thông tin nhà cung cấp')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/inventory/suppliers}">Nhà cung cấp</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${id == null ? 'Thêm nhà cung cấp' : 'Sửa nhà cung cấp'}"></span>
+    </nav>
+
+    <!-- Header (Stitch 1fbdf70f330c4c269776584a68340d8c) -->
+    <header class="erp-m-header">
+        <div>
+            <h1 class="erp-m-title" th:text="${id == null ? 'Thêm nhà cung cấp' : 'Sửa nhà cung cấp'}"></h1>
+            <p class="erp-m-subtitle">Cập nhật thông tin liên hệ và trạng thái hoạt động của nhà cung cấp.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/inventory/suppliers}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Quay lại</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <form method="post" th:action="@{${id == null ? '/inventory/suppliers' : '/inventory/suppliers/' + id}}" th:object="${form}" class="erp-m-card">
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="name" class="erp-m-label">Tên <span class="text-danger">*</span></label>
+                        <input id="name" th:field="*{name}" class="form-control erp-m-input" maxlength="150" required placeholder="Tên công ty / nhà phân phối">
+                        <div class="text-danger small mt-1" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="phone" class="erp-m-label">Điện thoại</label>
+                        <input id="phone" th:field="*{phone}" class="form-control erp-m-input" maxlength="20" placeholder="Số điện thoại liên hệ">
+                        <div class="text-danger small mt-1" th:errors="*{phone}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label for="address" class="erp-m-label">Địa chỉ</label>
+                        <input id="address" th:field="*{address}" class="form-control erp-m-input" maxlength="255" placeholder="Địa chỉ trụ sở / kho giao hàng">
+                        <div class="text-danger small mt-1" th:errors="*{address}"></div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded-3" style="background: var(--color-surface-low);">
+                            <div class="form-check mb-0">
+                                <span sec:authorize="!hasRole('ADMIN')">Nhà cung cấp mới được tạo ở trạng thái hoạt động.</span>
+                                <input sec:authorize="hasRole('ADMIN')" id="active" type="checkbox" th:field="*{active}" class="form-check-input">
+                                <label sec:authorize="hasRole('ADMIN')" for="active" class="form-check-label fw-bold">Đang hoạt động</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="erp-m-form-footer">
+                    <a th:href="@{/inventory/suppliers}" class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="erp-m-btn-primary">
+                        <span class="material-symbols-outlined" style="font-size:18px">save</span>
+                        <span>Lưu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

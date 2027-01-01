@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Thông tin sản phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin/catalog/products}">Sản phẩm</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${id == null ? 'Thêm sản phẩm' : 'Sửa sản phẩm'}"></span>
+    </nav>
+
+    <!-- Header (Stitch 035a3aa42eae4a579529e29253d14b94) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title" th:text="${id == null ? 'Thêm sản phẩm' : 'Sửa sản phẩm'}"></h1>
+                <span th:if="${form.sku != null and !#strings.isEmpty(form.sku)}" class="erp-m-code-badge" th:text="${form.sku}"></span>
+            </div>
+            <p class="erp-m-subtitle">Cập nhật thông tin định danh SKU, danh mục, thương hiệu, giá bán niêm yết, bảo hành và cấu hình Serial/IMEI.</p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:if="${id != null}" th:href="@{/admin/catalog/products/{id}(id=${id})}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">visibility</span>
+                <span>Xem chi tiết</span>
+            </a>
+            <a th:href="@{/admin/catalog/products(categoryId=${returnCategoryId},brandId=${returnBrandId},keyword=${returnKeyword},status=${returnStatus},page=${returnPage})}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Quay lại danh sách</span>
+            </a>
+        </div>
+    </header>
+
+    <form th:action="@{${id == null ? '/admin/catalog/products' : '/admin/catalog/products/' + id}}"
+          th:object="${form}" method="post" enctype="multipart/form-data">
+        <input th:if="${returnCategoryId != null}" type="hidden" name="returnCategoryId" th:value="${returnCategoryId}">
+        <input th:if="${returnBrandId != null}" type="hidden" name="returnBrandId" th:value="${returnBrandId}">
+        <input th:if="${returnKeyword != null and !#strings.isEmpty(returnKeyword)}" type="hidden" name="returnKeyword" th:value="${returnKeyword}">
+        <input th:if="${returnStatus != null}" type="hidden" name="returnStatus" th:value="${returnStatus}">
+        <input th:if="${returnPage != null}" type="hidden" name="returnPage" th:value="${returnPage}">
+
+        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger rounded-3 shadow-sm border-0 mb-4" role="alert">
+            <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: Core Info, Classification & Description -->
+            <div class="col-lg-8">
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">inventory</span>
+                            </span>
+                            <div>
+                                <h2 class="erp-m-card-title">Thông tin cơ bản &amp; Phân loại</h2>
+                                <p class="erp-m-card-sub">Các trường đánh dấu (*) là bắt buộc.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="sku" class="erp-m-label">SKU <span class="text-danger">*</span></label>
+                            <input id="sku" type="text" th:field="*{sku}" class="form-control erp-m-input" th:errorclass="is-invalid" maxlength="50" required placeholder="VD: SAM-TV43-001">
+                            <div class="invalid-feedback" th:errors="*{sku}"></div>
+                        </div>
+                        <div class="col-md-7">
+                            <label for="name" class="erp-m-label">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input id="name" type="text" th:field="*{name}" class="form-control erp-m-input" th:errorclass="is-invalid" maxlength="200" required placeholder="VD: Smart TV Samsung 4K 43 inch">
+                            <div class="invalid-feedback" th:errors="*{name}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="categoryId" class="erp-m-label">Danh mục <span class="text-danger">*</span></label>
+                            <select id="categoryId" th:field="*{categoryId}" class="form-select erp-m-select" th:errorclass="is-invalid" required>
+                                <option value="">-- Chọn --</option>
+                                <option th:each="item : ${categories}" th:value="${item.id}" th:text="${item.name}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="brandId" class="erp-m-label">Thương hiệu <span class="text-danger">*</span></label>
+                            <select id="brandId" th:field="*{brandId}" class="form-select erp-m-select" th:errorclass="is-invalid" required>
+                                <option value="">-- Chọn --</option>
+                                <option th:each="item : ${brands}" th:value="${item.id}" th:text="${item.name}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{brandId}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="description" class="erp-m-label">Mô tả sản phẩm</label>
+                            <textarea id="description" th:field="*{description}" rows="5" class="form-control erp-m-input" th:errorclass="is-invalid" placeholder="Thông số nổi bật, công nghệ và hướng dẫn sử dụng..."></textarea>
+                            <div class="invalid-feedback" th:errors="*{description}"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Warranty & Serial Policy Card -->
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">qr_code_scanner</span>
+                            </span>
+                            <div>
+                                <h2 class="erp-m-card-title">Bảo hành &amp; Quản lý Serial/IMEI</h2>
+                                <p class="erp-m-card-sub">Thiết lập thời hạn bảo hành điện tử và phương thức quản lý mã định danh thiết bị.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="warrantyMonths" class="erp-m-label">Bảo hành (tháng) <span class="text-danger">*</span></label>
+                            <input id="warrantyMonths" type="number" th:field="*{warrantyMonths}" class="form-control erp-m-input" th:errorclass="is-invalid" min="0" max="60" required>
+                            <div class="invalid-feedback" th:errors="*{warrantyMonths}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="tracksSerial" class="erp-m-label">Quản lý số serial <span class="text-danger">*</span></label>
+                            <select id="tracksSerial" th:field="*{tracksSerial}" class="form-select erp-m-select" th:errorclass="is-invalid">
+                                <option value="false">Không</option>
+                                <option value="true">Có</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{tracksSerial}"></div>
+                        </div>
+                        <div class="col-md-4" id="serialTypeGroup" th:hidden="${form.tracksSerial != true}">
+                            <label for="serialType" class="erp-m-label">Loại Serial <span class="text-danger">*</span></label>
+                            <select id="serialType" th:field="*{serialType}" class="form-select erp-m-select" th:disabled="${form.tracksSerial != true}">
+                                <option value="">-- Chọn loại Serial --</option>
+                                <option th:each="type : ${serialTypes}" th:value="${type}"
+                                        th:text="${type.name() == 'IMEI' ? 'IMEI (15 chữ số, Luhn)' : 'Serial thường (GENERIC)'}"></option>
+                            </select>
+                            <div class="text-danger small mt-1" th:errors="*{serialType}"></div>
+                        </div>
+                        <div class="col-12 text-danger small" th:errors="*{serialConfigurationValid}"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Pricing, Product Image & Save Actions -->
+            <aside class="col-lg-4">
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">payments</span>
+                            </span>
+                            <h2 class="erp-m-card-title">Giá bán niêm yết</h2>
+                        </div>
+                    </div>
+                    <label for="price" class="erp-m-label">Giá (đ) <span class="text-danger">*</span></label>
+                    <input id="price" type="number" th:field="*{price}" class="form-control erp-m-input fw-bold" th:errorclass="is-invalid" min="0" step="1" required placeholder="0">
+                    <div class="invalid-feedback" th:errors="*{price}"></div>
+                    <div class="form-text">Giá nguyên đồng hiển thị trên website.</div>
+                </section>
+
+                <section class="erp-m-card">
+                    <div class="erp-m-card-head mb-3">
+                        <div class="erp-m-card-title-group">
+                            <span class="erp-m-card-icon">
+                                <span class="material-symbols-outlined" style="font-size:20px">image</span>
+                            </span>
+                            <h2 class="erp-m-card-title">Ảnh sản phẩm</h2>
+                        </div>
+                    </div>
+
+                    <div class="text-center mb-3 p-3 rounded-3" style="background: var(--color-surface-low);" th:if="${currentImage}">
+                        <img th:src="${currentImage}" alt="Ảnh hiện tại" class="image-contain" style="max-height:140px;max-width:100%">
+                    </div>
+
+                    <label for="image" class="erp-m-label">Chọn ảnh đại diện</label>
+                    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control erp-m-input">
+                    <div class="text-danger small mt-1" th:errors="*{image}"></div>
+                    <div class="form-text mb-3">JPG, PNG, WEBP, tối đa 2MB. Để trống để giữ ảnh đại diện cũ khi sửa.</div>
+
+                    <label for="galleryFiles" class="erp-m-label">Thêm ảnh phụ vào album (chọn nhiều ảnh)</label>
+                    <input id="galleryFiles" name="galleryFiles" type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control erp-m-input">
+                    <div class="form-text">Hiển thị dạng slide nhiều góc chụp ở trang chi tiết sản phẩm.</div>
+
+                    <div class="mt-3" th:if="${galleryImages != null and !#lists.isEmpty(galleryImages)}">
+                        <div class="small fw-semibold text-secondary mb-2" th:text="${'Album ảnh phụ hiện có (' + #lists.size(galleryImages) + ')'}"></div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <div th:each="gi : ${galleryImages}" class="position-relative border rounded-3 p-1 bg-white" style="width:74px;height:74px;">
+                                <img th:src="${gi.imageUrl}" alt="Ảnh phụ" style="width:100%;height:100%;object-fit:contain;">
+                                <button type="submit"
+                                        th:formaction="@{/admin/catalog/products/{pid}/images/{iid}/delete(pid=${id},iid=${gi.id})}"
+                                        formnovalidate
+                                        class="btn btn-danger btn-sm p-0 position-absolute top-0 end-0 rounded-circle d-inline-flex align-items-center justify-content-center"
+                                        style="width:20px;height:20px;transform:translate(30%,-30%);"
+                                        title="Xóa ảnh phụ" onclick="return confirm('Xóa ảnh phụ này?')">
+                                    <span class="material-symbols-outlined" style="font-size:13px">close</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="erp-m-card">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="erp-m-btn-primary justify-content-center py-2">
+                            <span class="material-symbols-outlined" style="font-size:18px">save</span>
+                            <span>Lưu</span>
+                        </button>
+                        <a th:href="@{/admin/catalog/products}" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </form>
+</main>
+
+<script>
+    const tracking = document.getElementById('tracksSerial');
+    const serialType = document.getElementById('serialType');
+    function toggleSerialType() {
+        const enabled = tracking.value === 'true';
+        document.getElementById('serialTypeGroup').hidden = !enabled;
+        serialType.disabled = !enabled;
+        serialType.required = enabled;
+        if (!enabled) serialType.value = '';
+    }
+    tracking.addEventListener('change', toggleSerialType);
+    toggleSerialType();
+</script>
+</body>
+</html>

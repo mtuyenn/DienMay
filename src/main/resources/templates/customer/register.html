@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Đăng ký tài khoản')}"></head>
+<body class="storefront-body">
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-4 py-lg-5 dmx-auth-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="dmx-auth-wrap is-wide">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="store-breadcrumb">
+                <li>
+                    <a th:href="@{/}">
+                        <span class="material-symbols-outlined" style="font-size:16px">home</span>
+                        <span>Trang chủ</span>
+                    </a>
+                </li>
+                <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+                <li class="store-breadcrumb-current">Đăng ký tài khoản</li>
+            </ol>
+        </nav>
+
+        <section class="dmx-auth-card">
+            <!-- LEFT BRAND PANEL -->
+            <div class="dmx-auth-aside">
+                <div class="dmx-auth-brand">
+                    <img src="/images/logo-emblem-gold.png" alt="Thế Giới Điện Máy">
+                    <div>
+                        <span class="kicker">THÀNH VIÊN THẾ GIỚI ĐIỆN MÁY</span>
+                        <strong>Đăng ký nhanh bằng SĐT</strong>
+                    </div>
+                </div>
+
+                <h2>Tạo tài khoản chỉ trong 30 giây</h2>
+                <p class="lead">Không cần có Email vẫn đăng ký được — chỉ cần số điện thoại bạn đang dùng.</p>
+
+                <ul class="dmx-auth-perks">
+                    <li>
+                        <span class="material-symbols-outlined">sync</span>
+                        <div>
+                            <strong>Tự động đồng bộ đơn hàng cũ</strong>
+                            <small>Nếu bạn từng đặt mua nhanh bằng SĐT này, toàn bộ đơn cũ sẽ tự hiện trong tài khoản.</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="material-symbols-outlined">verified_user</span>
+                        <div>
+                            <strong>Lưu trữ bảo hành điện tử</strong>
+                            <small>Tra cứu thời hạn bảo hành mọi thiết bị chính hãng theo mã Serial/IMEI.</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="material-symbols-outlined">local_shipping</span>
+                        <div>
+                            <strong>Giao lắp nhanh toàn hệ thống</strong>
+                            <small>Tự động điều phối chi nhánh gần nhất còn sẵn hàng cho đơn giao tận nơi.</small>
+                        </div>
+                    </li>
+                </ul>
+
+                <div class="dmx-auth-hotline">
+                    <span class="material-symbols-outlined">support_agent</span>
+                    <span>Tổng đài miễn phí <strong>1900 0000</strong> (8:00 – 21:30)</span>
+                </div>
+            </div>
+
+            <!-- RIGHT FORM PANEL -->
+            <div class="dmx-auth-main">
+                <div class="dmx-auth-head">
+                    <h1>Đăng ký tài khoản</h1>
+                    <p>Chỉ cần <strong>Họ tên, Số điện thoại</strong> và <strong>Mật khẩu</strong> — Email là tùy chọn.</p>
+                </div>
+
+                <form th:action="@{/register}" method="post" th:object="${registrationForm}" class="dmx-auth-form">
+                    <div th:if="${#fields.hasGlobalErrors()}" class="dmx-auth-alert is-danger mb-3" role="alert">
+                        <span class="material-symbols-outlined">error</span>
+                        <div>
+                            <strong th:each="err : ${#fields.globalErrors()}" th:text="${err}"></strong>
+                        </div>
+                    </div>
+
+                    <div class="dmx-auth-field">
+                        <label for="fullName" class="dmx-auth-label">Họ và tên <span class="req">*</span></label>
+                        <div class="dmx-auth-input-wrap">
+                            <span class="material-symbols-outlined ico">person</span>
+                            <input class="form-control dmx-auth-input" id="fullName" th:field="*{fullName}"
+                                   maxlength="100" required autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An">
+                        </div>
+                        <div class="text-danger small mt-1" th:errors="*{fullName}"></div>
+                    </div>
+
+                    <div class="dmx-auth-field">
+                        <label for="phone" class="dmx-auth-label">
+                            Số điện thoại <span class="req">*</span>
+                            <span class="hint-tag">Dùng để đăng nhập</span>
+                        </label>
+                        <div class="dmx-auth-input-wrap">
+                            <span class="material-symbols-outlined ico">call</span>
+                            <input class="form-control dmx-auth-input" id="phone" th:field="*{phone}"
+                                   type="tel" maxlength="20" required autocomplete="tel"
+                                   placeholder="0901234567 hoặc +84901234567">
+                        </div>
+                        <div class="text-danger small mt-1" th:errors="*{phone}"></div>
+                    </div>
+
+                    <div class="dmx-auth-field">
+                        <label for="email" class="dmx-auth-label">
+                            Email <span class="opt">(Không bắt buộc)</span>
+                        </label>
+                        <div class="dmx-auth-input-wrap">
+                            <span class="material-symbols-outlined ico">mail</span>
+                            <input class="form-control dmx-auth-input" id="email" th:field="*{email}"
+                                   type="email" maxlength="254" autocomplete="email"
+                                   placeholder="Có thể bỏ trống nếu không dùng email">
+                        </div>
+                        <div class="text-danger small mt-1" th:errors="*{email}"></div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <div class="dmx-auth-field">
+                                <label for="password" class="dmx-auth-label">Mật khẩu <span class="req">*</span></label>
+                                <div class="dmx-auth-input-wrap">
+                                    <span class="material-symbols-outlined ico">lock</span>
+                                    <input class="form-control dmx-auth-input is-pw" id="password" name="password"
+                                           type="password" minlength="8" maxlength="72" required autocomplete="new-password"
+                                           placeholder="Tối thiểu 8 ký tự">
+                                    <button type="button" class="dmx-auth-eye" data-toggle-pw="password" aria-label="Hiện hoặc ẩn mật khẩu">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </button>
+                                </div>
+                                <div class="text-danger small mt-1" th:errors="*{password}"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <div class="dmx-auth-field">
+                                <label for="confirmPassword" class="dmx-auth-label">Nhập lại mật khẩu <span class="req">*</span></label>
+                                <div class="dmx-auth-input-wrap">
+                                    <span class="material-symbols-outlined ico">lock_reset</span>
+                                    <input class="form-control dmx-auth-input is-pw" id="confirmPassword" name="confirmPassword"
+                                           type="password" minlength="8" maxlength="72" required autocomplete="new-password"
+                                           placeholder="Nhập lại mật khẩu">
+                                    <button type="button" class="dmx-auth-eye" data-toggle-pw="confirmPassword" aria-label="Hiện hoặc ẩn mật khẩu nhập lại">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </button>
+                                </div>
+                                <div class="text-danger small mt-1" th:errors="*{confirmPassword}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="dmx-auth-submit mt-1">
+                        <span>Đăng ký tài khoản</span>
+                        <span class="material-symbols-outlined">arrow_forward</span>
+                    </button>
+                </form>
+
+                <div class="dmx-auth-footer mt-3">
+                    <p class="switch">
+                        Đã có tài khoản?
+                        <a th:href="@{/customer/login}">Đăng nhập ngay</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+<script>
+    document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.getAttribute('data-toggle-pw'));
+            if (!input) return;
+            var showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            var icon = btn.querySelector('.material-symbols-outlined');
+            if (icon) icon.textContent = showing ? 'visibility' : 'visibility_off';
+        });
+    });
+</script>
+</body>
+</html>

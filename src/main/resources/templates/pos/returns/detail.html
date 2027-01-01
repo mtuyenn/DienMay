@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Phiếu trả hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/pos/returns}">Phiếu trả hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current" th:text="${detail.summary.code}"></span>
+    </nav>
+
+    <!-- Header (Stitch 6360d353a8614fea8d941c4ec1e1a831) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title" th:text="${detail.summary.code}"></h1>
+                <span class="erp-m-status"
+                      th:classappend="${detail.summary.type.name() == 'FULL_CANCEL' ? 'erp-m-status-danger' : 'erp-m-status-warning'}"
+                      th:text="${detail.summary.type.name() == 'FULL_CANCEL' ? 'Hủy toàn bộ hóa đơn' : 'Trả hàng'}"></span>
+                <span class="erp-m-pill" th:text="${detail.summary.branchName}"></span>
+            </div>
+            <p class="erp-m-subtitle" th:text="${'Người thao tác: ' + detail.actorName + ' · Ngày giờ: ' + #temporals.format(detail.summary.createdAt,'dd/MM/yyyy HH:mm')}"></p>
+        </div>
+        <div class="erp-m-actions">
+            <a class="erp-m-btn-outline" th:href="@{/pos/invoices/{id}(id=${detail.summary.invoiceId})}">
+                <span class="material-symbols-outlined" style="font-size:18px">receipt_long</span>
+                <span>Xem hóa đơn gốc</span>
+            </a>
+            <a class="erp-m-btn-outline" th:href="@{/pos/returns}">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Danh sách phiếu trả</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Reference Info Card -->
+            <section class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-card-icon">
+                            <span class="material-symbols-outlined" style="font-size:20px">link</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Chứng từ đối chiếu</h2>
+                    </div>
+                </div>
+
+                <dl class="erp-m-detail-grid mb-3">
+                    <div class="erp-m-detail-item">
+                        <dt>Hóa đơn gốc</dt>
+                        <dd>
+                            <a th:href="@{/pos/invoices/{id}(id=${detail.summary.invoiceId})}" class="text-primary text-decoration-none font-monospace" th:text="${detail.summary.invoiceCode}"></a>
+                        </dd>
+                    </div>
+                    <div class="erp-m-detail-item">
+                        <dt>Chi nhánh</dt>
+                        <dd th:text="${detail.summary.branchName}"></dd>
+                    </div>
+                    <div class="erp-m-detail-item">
+                        <dt>Người thao tác</dt>
+                        <dd th:text="${detail.actorName}"></dd>
+                    </div>
+                    <div class="erp-m-detail-item">
+                        <dt>Ngày giờ lập</dt>
+                        <dd th:text="${#temporals.format(detail.summary.createdAt,'dd/MM/yyyy HH:mm')}"></dd>
+                    </div>
+                </dl>
+
+                <div class="p-3 rounded-3" style="background: var(--color-surface-low);">
+                    <div class="small fw-bold text-secondary mb-1">Lý do trả hàng hoặc hủy hóa đơn:</div>
+                    <p class="preserve-lines small mb-0" th:text="${detail.summary.reason}"></p>
+                </div>
+            </section>
+
+            <!-- Returned Items Card -->
+            <section class="erp-m-table-card">
+                <div class="px-3 py-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">inventory_2</span>
+                    <strong class="small text-uppercase">Danh mục sản phẩm tiếp nhận hoàn trả</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-m-table">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm / Serial</th>
+                            <th class="text-center">Số lượng</th>
+                            <th class="text-end">Tiền hoàn sau giảm giá</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="i : ${detail.items}">
+                            <td>
+                                <b th:text="${i.productName}"></b>
+                                <div th:if="${i.serialNo}" class="small font-monospace text-primary" th:text="${i.serialNo}"></div>
+                            </td>
+                            <td class="text-center fw-semibold" th:text="${i.quantity}"></td>
+                            <td class="text-end fw-bold text-danger text-nowrap" th:text="${#numbers.formatDecimal(i.refundAmount,1,'POINT',0,'COMMA')+' đ'}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Refund Summary -->
+        <aside class="col-lg-4">
+            <section class="erp-m-card">
+                <div class="erp-m-card-head mb-3">
+                    <div class="erp-m-card-title-group">
+                        <span class="erp-m-kpi-icon danger">
+                            <span class="material-symbols-outlined" style="font-size:20px">payments</span>
+                        </span>
+                        <h2 class="erp-m-card-title">Tổng kết hoàn tiền</h2>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 mb-3 text-center" style="background: #fef2f2; border: 1px solid #fecaca;">
+                    <div class="small fw-bold text-secondary text-uppercase">Tổng hoàn</div>
+                    <div class="fs-3 fw-extrabold text-danger" th:text="${#numbers.formatDecimal(detail.summary.refundTotal,1,'POINT',0,'COMMA')+' đ'}"></div>
+                </div>
+
+                <h3 class="h6 fw-bold mb-2">Hoàn theo phương thức gốc</h3>
+                <ul class="list-unstyled small mb-3" th:if="${not #lists.isEmpty(detail.refunds)}">
+                    <li th:each="r : ${detail.refunds}" class="p-2 rounded-2 mb-1" style="background: var(--color-surface-low);">
+                        <b th:text="${r.method.label}"></b>:
+                        <span class="fw-bold text-danger" th:text="${#numbers.formatDecimal(r.amount,1,'POINT',0,'COMMA')+' đ'}"></span>
+                        <div th:if="${r.referenceCode}" class="text-secondary" th:text="${'Tham chiếu thu ban đầu: ' + r.referenceCode}"></div>
+                    </li>
+                </ul>
+                <p th:if="${#lists.isEmpty(detail.refunds)}" class="small text-secondary mb-3">
+                    Lần trả này không phát sinh tiền hoàn sau phân bổ làm tròn.
+                </p>
+
+                <p class="small text-secondary mb-0 pt-2 border-top">
+                    Đây là chứng từ ghi nhận hoàn tiền; chưa kết nối cổng thẻ/ngân hàng để chuyển tiền tự động.
+                </p>
+            </section>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

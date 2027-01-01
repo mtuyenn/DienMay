@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head('So sánh sản phẩm')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-4">
+    <style>
+        .cmp-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+        .cmp-title{font-size:1.55rem;font-weight:800;color:#0f172a;margin:0}
+        .cmp-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+        .cmp-diff-toggle{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1.5px solid #cbd5e1;background:#fff;font-size:13.5px;font-weight:600;color:#1e293b;cursor:pointer}
+        .cmp-diff-toggle input{width:16px;height:16px;accent-color:#0046be;cursor:pointer}
+        .cmp-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+        .cmp-table-wrap{overflow-x:auto}
+        .cmp-table{width:100%;border-collapse:collapse;min-width:720px;table-layout:fixed}
+        .cmp-table th,.cmp-table td{border-bottom:1px solid #e2e8f0;border-right:1px solid #edf2f7;padding:13px 16px;vertical-align:top;font-size:13.5px}
+        .cmp-table th:last-child,.cmp-table td:last-child{border-right:none}
+        .cmp-col-label{width:210px;background:#f8fafc;font-weight:700;color:#334155}
+        .cmp-prod-th{background:#fff;position:relative;text-align:left;vertical-align:top}
+        .cmp-prod-img-wrap{display:flex;align-items:center;justify-content:center;height:148px;background:#f8fafc;border-radius:12px;margin-bottom:10px;padding:8px;text-decoration:none}
+        .cmp-prod-img{max-height:132px;max-width:100%;object-fit:contain}
+        .cmp-prod-brand{font-size:11.5px;font-weight:700;color:#0046be;text-transform:uppercase;letter-spacing:.4px}
+        .cmp-prod-name{display:block;font-size:14.5px;font-weight:700;color:#0f172a;text-decoration:none;line-height:1.35;margin:4px 0 8px;min-height:40px}
+        .cmp-prod-name:hover{color:#0046be}
+        .cmp-prod-price{font-size:1.15rem;font-weight:800;color:#d70018}
+        .cmp-best-badge{display:inline-flex;align-items:center;gap:4px;background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:4px}
+        .cmp-best-warr{background:#dbeafe;color:#1d4ed8}
+        .cmp-remove-btn{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#475569;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:17px;line-height:1}
+        .cmp-remove-btn:hover{background:#fee2e2;border-color:#ef4444;color:#dc2626}
+        .cmp-section-row td{background:#eff6ff;color:#0f3a8c;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;padding:10px 16px}
+        .cmp-row-diff td:not(.cmp-col-label){background:#fffdf2}
+        .cmp-empty{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:48px 24px;text-align:center}
+    </style>
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="store-breadcrumb">
+            <li><a th:href="@{/}"><span class="material-symbols-outlined" style="font-size:16px">home</span><span>Trang chủ</span></a></li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li><a th:href="@{/products}">Sản phẩm</a></li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li><span>So sánh sản phẩm</span></li>
+        </ol>
+    </nav>
+
+    <div class="cmp-head">
+        <div>
+            <h1 class="cmp-title">So sánh sản phẩm chi tiết</h1>
+            <p class="text-secondary small mb-0" th:text="${'Đang đối chiếu ' + #lists.size(compareItems) + ' sản phẩm chính hãng tại Thế Giới Điện Máy'}"></p>
+        </div>
+        <div class="cmp-controls" th:if="${#lists.size(compareItems) >= 2}">
+            <label class="cmp-diff-toggle">
+                <input type="checkbox" id="cmpOnlyDiff">
+                <span>Chỉ hiện điểm khác biệt</span>
+            </label>
+            <a class="btn btn-outline-primary btn-sm rounded-pill fw-semibold px-3" th:href="@{/products}">+ Thêm sản phẩm</a>
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold px-3" id="cmpClearAllBtn">Xóa tất cả</button>
+        </div>
+    </div>
+
+    <!-- Trạng thái chưa đủ 2 sản phẩm -->
+    <section class="cmp-empty" th:if="${#lists.size(compareItems) < 2}">
+        <span class="material-symbols-outlined text-primary mb-2" style="font-size:52px">compare_arrows</span>
+        <h2 class="h5 fw-bold mb-2">Chọn ít nhất 2 sản phẩm để so sánh</h2>
+        <p class="text-secondary mb-3">Tích vào ô <strong>So sánh</strong> ngay trên thẻ sản phẩm ở trang danh mục hoặc trang chi tiết để đối chiếu giá, bảo hành, trả góp 0% và thông số kỹ thuật.</p>
+        <a class="btn btn-primary rounded-pill px-4 fw-bold" th:href="@{/products}">Khám phá sản phẩm ngay</a>
+    </section>
+
+    <!-- Bảng so sánh kiểu Best Buy -->
+    <section class="cmp-card" th:if="${#lists.size(compareItems) >= 2}">
+        <div class="cmp-table-wrap">
+            <table class="cmp-table" id="cmpTable">
+                <thead>
+                <tr>
+                    <th class="cmp-col-label align-middle">
+                        <div class="small text-secondary fw-normal mb-1">Tiêu chí so sánh</div>
+                        <div class="fs-6 fw-bold text-dark" th:text="${#lists.size(compareItems) + ' sản phẩm'}"></div>
+                    </th>
+                    <th class="cmp-prod-th" th:each="item : ${compareItems}">
+                        <a class="cmp-remove-btn" href="#" title="Bỏ khỏi so sánh"
+                           th:attr="data-cmp-remove=${item.id}" aria-label="Bỏ khỏi so sánh">×</a>
+                        <a class="cmp-prod-img-wrap" th:href="@{/products/{id}(id=${item.id})}">
+                            <img th:if="${item.imageUrl}" th:src="${item.imageUrl}" th:alt="${item.name}" class="cmp-prod-img">
+                            <span th:unless="${item.imageUrl}" class="material-symbols-outlined text-secondary" style="font-size:48px">devices</span>
+                        </a>
+                        <div class="cmp-prod-brand" th:text="${item.brandName}"></div>
+                        <a class="cmp-prod-name" th:href="@{/products/{id}(id=${item.id})}" th:text="${item.name}"></a>
+
+                        <div class="mb-2">
+                            <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                                <span class="cmp-prod-price" th:text="${#numbers.formatDecimal(item.effectivePrice,1,'POINT',0,'COMMA') + '₫'}"></span>
+                                <span th:if="${item.discountPercent != null}" class="badge text-bg-danger" th:text="${'-' + item.discountPercent + '%'}"></span>
+                            </div>
+                            <div th:if="${item.discountPercent != null}" class="small text-secondary text-decoration-line-through"
+                                 th:text="${#numbers.formatDecimal(item.listPrice,1,'POINT',0,'COMMA') + '₫'}"></div>
+                            <div th:if="${lowestPrice != null and item.effectivePrice.compareTo(lowestPrice) == 0}" class="cmp-best-badge">
+                                <span class="material-symbols-outlined" style="font-size:14px">workspace_premium</span>Giá tốt nhất
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-2">
+                            <form th:action="@{/cart/items}" method="post" class="flex-grow-1" style="margin:0">
+                                <input type="hidden" name="productId" th:value="${item.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold text-dark">Thêm vào giỏ</button>
+                            </form>
+                            <a th:href="@{/products/{id}(id=${item.id})}" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                        </div>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr class="cmp-section-row">
+                    <td th:colspan="${#lists.size(compareItems) + 1}">Tổng quan &amp; Ưu đãi</td>
+                </tr>
+                <tr th:attr="data-diff=${brandDiff}">
+                    <td class="cmp-col-label">Thương hiệu</td>
+                    <td th:each="item : ${compareItems}" class="fw-semibold" th:text="${item.brandName}"></td>
+                </tr>
+                <tr th:attr="data-diff=${categoryDiff}">
+                    <td class="cmp-col-label">Ngành hàng</td>
+                    <td th:each="item : ${compareItems}" th:text="${item.categoryName}"></td>
+                </tr>
+                <tr th:attr="data-diff=${warrantyDiff}" th:classappend="${warrantyDiff} ? ' cmp-row-diff' : ''">
+                    <td class="cmp-col-label">Bảo hành chính hãng</td>
+                    <td th:each="item : ${compareItems}">
+                        <span class="fw-semibold" th:text="${item.warrantyMonths > 0 ? (item.warrantyMonths + ' tháng') : 'Theo chính sách cửa hàng'}"></span>
+                        <div th:if="${maxWarranty != null and maxWarranty > 0 and item.warrantyMonths == maxWarranty and warrantyDiff}"
+                             class="cmp-best-badge cmp-best-warr">Bảo hành dài nhất</div>
+                    </td>
+                </tr>
+                <tr data-diff="true">
+                    <td class="cmp-col-label">Trả góp 0%</td>
+                    <td th:each="item : ${compareItems}">
+                        <span th:if="${item.minMonthlyInstallment != null}" class="fw-bold text-primary"
+                              th:text="${'Chỉ từ ' + #numbers.formatDecimal(item.minMonthlyInstallment,1,'POINT',0,'COMMA') + '₫/tháng'}"></span>
+                        <span th:unless="${item.minMonthlyInstallment != null}" class="text-secondary">Áp dụng từ 3.000.000₫</span>
+                    </td>
+                </tr>
+                <tr data-diff="true">
+                    <td class="cmp-col-label">Tình trạng kho</td>
+                    <td th:each="item : ${compareItems}">
+                        <span th:if="${item.inStockBranches > 0}" class="badge text-bg-success"
+                              th:text="${'Còn hàng (' + item.inStockBranches + '/' + item.totalBranches + ' chi nhánh)'}"></span>
+                        <span th:unless="${item.inStockBranches > 0}" class="badge text-bg-secondary">Tạm hết hàng</span>
+                    </td>
+                </tr>
+
+                <!-- Thông số kỹ thuật chi tiết đồng bộ từ specGroups -->
+                <tr class="cmp-section-row" th:if="${!#lists.isEmpty(specRows)}">
+                    <td th:colspan="${#lists.size(compareItems) + 1}">Thông số kỹ thuật chi tiết</td>
+                </tr>
+                <tr th:each="row : ${specRows}"
+                    th:attr="data-diff=${row.different}"
+                    th:classappend="${row.different} ? ' cmp-row-diff' : ''">
+                    <td class="cmp-col-label">
+                        <div class="small text-secondary fw-normal" th:text="${row.groupTitle}"></div>
+                        <div th:text="${row.label}"></div>
+                    </td>
+                    <td th:each="val : ${row.values}" th:text="${val}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+
+<script>
+(function () {
+    var onlyDiff = document.getElementById('cmpOnlyDiff');
+    if (onlyDiff) {
+        onlyDiff.addEventListener('change', function () {
+            document.querySelectorAll('#cmpTable tbody tr[data-diff]').forEach(function (tr) {
+                var isDiff = tr.getAttribute('data-diff') === 'true';
+                tr.hidden = onlyDiff.checked && !isDiff;
+            });
+        });
+    }
+    var clearBtn = document.getElementById('cmpClearAllBtn');
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            if (window.DMNNCompare) window.DMNNCompare.clear();
+            window.location.href = '/products';
+        });
+    }
+    document.querySelectorAll('[data-cmp-remove]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            var id = btn.getAttribute('data-cmp-remove');
+            if (window.DMNNCompare) window.DMNNCompare.remove(id);
+            var params = new URLSearchParams(window.location.search);
+            var ids = (params.get('ids') || '').split(',').map(function (s) { return s.trim(); })
+                .filter(function (s) { return s && s !== String(id); });
+            window.location.href = ids.length > 0 ? ('/products/compare?ids=' + encodeURIComponent(ids.join(','))) : '/products/compare';
+        });
+    });
+})();
+</script>
+</body>
+</html>

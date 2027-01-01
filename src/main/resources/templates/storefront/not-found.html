@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/storefront :: head('Không tìm thấy sản phẩm')}"></head>
+<body class="storefront-body">
+
+<header th:replace="~{fragments/storefront :: nav}"></header>
+
+<main class="container px-3 px-md-4 py-4 py-md-5">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <!-- BREADCRUMB (Stitch ec539c90677447df8f5987597c9abe0b & 5aabd0b5cb12461380b2a947d16b400e) -->
+    <nav aria-label="breadcrumb">
+        <ol class="store-breadcrumb">
+            <li>
+                <a th:href="@{/}">
+                    <span class="material-symbols-outlined" style="font-size:16px">home</span>
+                    <span>Trang chủ</span>
+                </a>
+            </li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li><a th:href="@{/products}">Sản phẩm</a></li>
+            <li class="material-symbols-outlined store-breadcrumb-sep">chevron_right</li>
+            <li class="store-breadcrumb-current">Không tìm thấy (404)</li>
+        </ol>
+    </nav>
+
+    <!-- NOT FOUND 404 CARD (Distinguished from Empty Search in products.html) -->
+    <section class="store-notfound-card mb-4">
+        <div class="store-notfound-graphic">
+            <span class="material-symbols-outlined" style="font-size:48px">inventory_2</span>
+        </div>
+        <span class="badge rounded-pill mb-2 px-3 py-1" style="background: var(--color-secondary-fixed); color: var(--color-secondary); font-weight: 700;">MÃ LỖI 404 • KHÔNG TỒN TẠI</span>
+        <h1 class="h3 fw-bold mb-2">Không tìm thấy sản phẩm đang kinh doanh</h1>
+        <p class="text-secondary mb-3 mx-auto" style="max-width: 540px;">
+            Không tìm thấy trang hoặc sản phẩm đang kinh doanh. Đường dẫn có thể đã thay đổi hoặc mẫu thiết bị này đã ngừng phân phối tại Thế Giới Điện Máy.
+        </p>
+
+        <div class="store-notfound-tips">
+            <div class="fw-bold text-primary mb-2 small text-uppercase">Bạn có thể thử:</div>
+            <ul class="mb-0 ps-3 d-flex flex-column gap-1 text-secondary">
+                <li>Tìm kiếm mẫu thiết bị tương đương bằng thanh tìm kiếm bên dưới.</li>
+                <li>Duyệt lại toàn bộ danh mục sản phẩm đang kinh doanh chính hãng.</li>
+                <li>Kiểm tra lại đường dẫn sản phẩm hoặc tra cứu bảo hành theo mã Serial/IMEI đã mua.</li>
+            </ul>
+        </div>
+
+        <form th:action="@{/products}" method="get" class="d-flex gap-2 mx-auto my-3" style="max-width: 480px;">
+            <input type="text" name="keyword" class="form-control" placeholder="Tìm Tivi, Tủ lạnh, Máy giặt, Điều hòa..." maxlength="200">
+            <button type="submit" class="btn btn-primary px-3 text-nowrap d-inline-flex align-items-center gap-1">
+                <span class="material-symbols-outlined" style="font-size:18px">search</span>
+                <span>Tìm kiếm</span>
+            </button>
+        </form>
+
+        <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+            <a class="btn btn-danger px-4 d-inline-flex align-items-center gap-1" th:href="@{/products}">
+                <span class="material-symbols-outlined" style="font-size:18px">apps</span>
+                <span>Khám phá tất cả sản phẩm</span>
+            </a>
+            <a class="btn btn-outline-primary px-4 d-inline-flex align-items-center gap-1" th:href="@{/}">
+                <span class="material-symbols-outlined" style="font-size:18px">arrow_back</span>
+                <span>Về cửa hàng</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- SUPPORT BANNER -->
+    <section class="store-newsletter-banner mx-auto" style="max-width: 780px;">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:48px;height:48px;background:rgba(255,255,255,0.14);">
+                <span class="material-symbols-outlined" style="font-size:26px;color:var(--color-tertiary-fixed);">headset_mic</span>
+            </div>
+            <div>
+                <h2 class="h6 fw-bold text-white mb-0">Bạn vẫn chưa tìm được thiết bị mong muốn?</h2>
+                <p class="small mb-0" style="color: var(--color-on-primary-container);">Đội ngũ tư vấn Thế Giới Điện Máy luôn sẵn sàng hỗ trợ qua tổng đài 1900 0000.</p>
+            </div>
+        </div>
+        <a href="tel:19000000" class="btn btn-light fw-bold text-primary rounded-3 px-3 d-inline-flex align-items-center gap-1">
+            <span class="material-symbols-outlined" style="font-size:18px">call</span>
+            <span>1900 0000</span>
+        </a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head('Kết quả thanh toán VNPAY')}"></head>
+<body class="storefront-body">
+<nav th:replace="~{fragments/storefront :: nav}"></nav>
+
+<main class="container py-5" style="max-width:680px">
+    <div class="store-checkout-card text-center p-4">
+        <div th:if="${result.uiState == 'PAID'}" class="mb-3">
+            <span class="material-symbols-outlined text-success" style="font-size:56px">check_circle</span>
+            <h1 class="h4 fw-bold text-success mt-2">Đã xác nhận thanh toán</h1>
+        </div>
+        <div th:if="${result.uiState == 'PROCESSING_IPN'}" class="mb-3">
+            <span class="material-symbols-outlined text-warning" style="font-size:56px">hourglass_top</span>
+            <h1 class="h4 fw-bold text-warning-emphasis mt-2">Đang chờ xác nhận từ VNPAY (IPN)</h1>
+        </div>
+        <div th:if="${result.uiState == 'FAILED' or result.uiState == 'INVALID_SIGNATURE'}" class="mb-3">
+            <span class="material-symbols-outlined text-danger" style="font-size:56px">error</span>
+            <h1 class="h4 fw-bold text-danger mt-2">Giao dịch chưa hoàn tất</h1>
+        </div>
+        <div th:if="${result.uiState == 'IGNORED'}" class="mb-3">
+            <span class="material-symbols-outlined text-danger" style="font-size:56px">gpp_maybe</span>
+            <h1 class="h4 fw-bold text-danger mt-2">Giao dịch trùng hoặc đến muộn</h1>
+        </div>
+
+        <p class="text-secondary mb-3" th:text="${result.message}"></p>
+
+        <div th:if="${result.orderCode != null}" class="p-3 rounded-3 bg-light text-start small mb-4">
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-secondary">Mã đơn hàng:</span>
+                <strong th:text="${result.orderCode}"></strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1" th:if="${result.txnRef != null}">
+                <span class="text-secondary">Mã tham chiếu giao dịch:</span>
+                <strong class="font-monospace" th:text="${result.txnRef}"></strong>
+            </div>
+            <div class="d-flex justify-content-between" th:if="${result.amount != null}">
+                <span class="text-secondary">Số tiền:</span>
+                <strong th:text="${#numbers.formatDecimal(result.amount,1,'POINT',0,'COMMA') + ' đ'}"></strong>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a th:if="${result.orderCode != null}"
+               class="btn btn-primary fw-semibold"
+               th:href="${guestOrder} ? @{/checkout/orders/{code}(code=${result.orderCode})} : @{/orders/{code}(code=${result.orderCode})}">
+                Xem chi tiết đơn hàng
+            </a>
+            <a th:if="${result.orderCode != null and result.uiState == 'FAILED'}"
+               class="btn btn-outline-primary fw-semibold"
+               th:href="@{/checkout/pay/{code}(code=${result.orderCode})}">
+                Quay lại trang thanh toán
+            </a>
+            <a class="btn btn-outline-secondary" th:href="@{/}">Về trang chủ</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body>
+</html>

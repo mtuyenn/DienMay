@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head('Yêu cầu không hợp lệ')}"></head>
+<body class="storefront-body">
+<main class="container py-5">
+    <div class="mx-auto text-center p-4 p-md-5 bg-white border rounded-4 shadow-sm" style="max-width: 560px;">
+        <div class="display-4 fw-bold text-warning mb-2">400</div>
+        <h1 class="h4 fw-bold mb-3">400 — Yêu cầu không hợp lệ</h1>
+        <p class="text-secondary mb-2" th:text="${message ?: 'Vui lòng kiểm tra lại tham số tìm kiếm và phân trang.'}"></p>
+        <p class="small text-secondary mb-4">Vui lòng sửa tham số trên đường dẫn hoặc quay lại trang trước.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a th:href="@{/}" class="btn btn-primary">Về cửa hàng</a>
+            <a th:href="@{/staff}" class="btn btn-outline-secondary">Về quản trị</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

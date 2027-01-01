@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chiến dịch Flash Sale')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Chiến dịch Flash Sale</span>
+    </nav>
+
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Chiến dịch Flash Sale &amp; Khuyến mãi</h1>
+                <span class="erp-m-pill" th:text="${#lists.size(campaigns) + ' chiến dịch'}"></span>
+            </div>
+            <p class="erp-m-subtitle">
+                Lọc sản phẩm theo mảng ngành hàng, chọn hàng loạt và nhập <strong>% giảm giá</strong> — hệ thống tự tính giá ưu đãi và đối chiếu <strong>giá vốn nhập kho</strong>.
+            </p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/marketing/vouchers}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">confirmation_number</span>
+                <span>Mã giảm giá (Voucher)</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Create Flash Sale Form (Multi-product + Category Filter + % Discount) -->
+    <section class="erp-m-card">
+        <div class="erp-m-card-head mb-3">
+            <div class="erp-m-card-title-group">
+                <span class="erp-m-card-icon"><span class="material-symbols-outlined" style="font-size:20px">bolt</span></span>
+                <h2 class="erp-m-card-title">Tạo chương trình Flash Sale / Khuyến mãi hàng loạt</h2>
+            </div>
+            <span class="badge text-bg-primary fs-6" id="selectedProductCount">Đã chọn 0 sản phẩm</span>
+        </div>
+
+        <form method="post" th:action="@{/marketing/campaigns}" th:object="${campaignForm}" id="campaignCreateForm" class="row g-3">
+            <div class="col-md-5">
+                <label for="name" class="erp-m-label">Tên chương trình khuyến mãi *</label>
+                <input id="name" th:field="*{name}" class="form-control erp-m-input"
+                       placeholder="VD: Siêu sale giảm 50% Đồ Gia Dụng" required maxlength="140">
+            </div>
+            <div class="col-md-4">
+                <label for="placement" class="erp-m-label">Khu vực hiển thị trang chủ *</label>
+                <select id="placement" th:field="*{placement}" class="form-select erp-m-select">
+                    <option value="FLASH_SALE">Khuyến mãi online (Flash Sale)</option>
+                    <option value="HOT_DEAL">Deal Đẹp Có Hạn</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="discountPercent" class="erp-m-label">Mức giảm giá (%) *</label>
+                <div class="input-group">
+                    <input id="discountPercent" th:field="*{discountPercent}" type="number" min="1" max="90" step="1"
+                           class="form-control erp-m-input fw-bold text-danger" placeholder="VD: 25" required>
+                    <span class="input-group-text fw-bold text-danger">%</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-pct-preset" data-pct="10">-10%</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-pct-preset" data-pct="20">-20%</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-pct-preset" data-pct="30">-30%</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-pct-preset" data-pct="40">-40%</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-pct-preset" data-pct="50">-50%</button>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label for="quotaLimit" class="erp-m-label">Số suất giới hạn / sản phẩm *</label>
+                <input id="quotaLimit" th:field="*{quotaLimit}" type="number" min="1" max="10000" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-3">
+                <label for="startsAt" class="erp-m-label">Bắt đầu từ *</label>
+                <input id="startsAt" th:field="*{startsAt}" type="datetime-local" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-3">
+                <label for="endsAt" class="erp-m-label">Kết thúc lúc *</label>
+                <input id="endsAt" th:field="*{endsAt}" type="datetime-local" class="form-control erp-m-input" required>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check form-switch pb-2">
+                    <input class="form-check-input" type="checkbox" id="autoApprove" th:field="*{autoApprove}">
+                    <label class="form-check-label small fw-semibold" for="autoApprove">
+                        Duyệt &amp; hiển thị ngay
+                    </label>
+                </div>
+            </div>
+
+            <!-- Multi-product Picker filtered by Category -->
+            <div class="col-12">
+                <div class="border rounded-3 p-3 bg-light-subtle">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="fw-semibold text-dark">
+                            Chọn sản phẩm áp dụng theo mảng ngành hàng *
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnSelectVisible">Chọn tất cả đang lọc</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUnselectVisible">Bỏ chọn đang lọc</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearAll">Bỏ chọn hết</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <div class="d-flex flex-wrap gap-1 flex-grow-1" id="categoryFilterBar" role="group" aria-label="Lọc theo mảng ngành hàng">
+                            <button type="button" class="btn btn-sm btn-primary js-cat-filter" data-cat="">Tất cả</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary js-cat-filter"
+                                    th:each="cat : ${productCategories}" th:attr="data-cat=${cat}" th:text="${cat}"></button>
+                        </div>
+                        <div style="min-width:220px;max-width:280px;flex:1 0 220px;">
+                            <input type="search" id="productSearchInput" class="form-control form-control-sm"
+                                   placeholder="Tìm nhanh theo tên hoặc SKU...">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive border rounded-2 bg-white" style="max-height:360px;overflow-y:auto;">
+                        <table class="table table-sm table-hover align-middle mb-0" id="campaignProductTable">
+                            <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width:42px;" class="text-center">Chọn</th>
+                                <th style="width:130px;">Mảng ngành hàng</th>
+                                <th style="width:160px;">Mã SKU</th>
+                                <th>Tên sản phẩm</th>
+                                <th class="text-end" style="width:140px;">Giá niêm yết</th>
+                                <th class="text-end" style="width:170px;">Giá sau giảm dự kiến</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${products}" class="js-product-row" style="cursor:pointer;"
+                                th:attr="data-cat=${p.categoryName},data-search=${(p.sku + ' ' + p.name + ' ' + p.categoryName).toLowerCase()},data-list-price=${p.listPrice}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input js-product-cb"
+                                           name="productIds" th:value="${p.id}"
+                                           th:checked="${campaignForm.productIds != null and campaignForm.productIds.contains(p.id)}">
+                                </td>
+                                <td>
+                                    <span class="badge text-bg-light border text-dark" th:text="${p.categoryName}"></span>
+                                </td>
+                                <td class="font-monospace small text-secondary" th:text="${p.sku}"></td>
+                                <td class="fw-semibold" th:text="${p.name}"></td>
+                                <td class="text-end text-secondary"
+                                    th:text="${#numbers.formatDecimal(p.listPrice,1,'POINT',0,'COMMA') + ' đ'}"></td>
+                                <td class="text-end">
+                                    <span class="fw-bold text-danger js-sale-preview">—</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(products)}">
+                                <td colspan="6" class="text-center text-secondary py-4">Chưa có sản phẩm đang kinh doanh.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="small text-secondary">
+                    Giá Flash Sale tự động làm tròn đến 1.000đ. Hệ thống vẫn lưu đối chiếu giá vốn nhập kho ngay trong bảng bên dưới.
+                </div>
+                <button type="submit" class="btn btn-primary fw-semibold px-4" id="btnSubmitCampaign">
+                    Áp dụng khuyến mãi cho các sản phẩm đã chọn
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Status Filter -->
+    <section class="erp-m-card">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="small fw-semibold text-secondary">Lọc trạng thái:</span>
+            <a th:href="@{/marketing/campaigns}" class="btn btn-sm" th:classappend="${status == null ? 'btn-primary' : 'btn-outline-secondary'}">Tất cả</a>
+            <a th:href="@{/marketing/campaigns(status='PENDING_APPROVAL')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'PENDING_APPROVAL' ? 'btn-warning text-dark' : 'btn-outline-secondary'}">Chờ duyệt</a>
+            <a th:href="@{/marketing/campaigns(status='APPROVED')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'APPROVED' ? 'btn-success' : 'btn-outline-secondary'}">Đã duyệt</a>
+            <a th:href="@{/marketing/campaigns(status='REJECTED')}" class="btn btn-sm" th:classappend="${status != null and status.name() == 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary'}">Từ chối</a>
+        </div>
+    </section>
+
+    <!-- Campaign Table -->
+    <section class="erp-m-table-card">
+        <div class="table-responsive">
+            <table class="table erp-m-table align-middle">
+                <thead>
+                <tr>
+                    <th>Mã / Chiến dịch</th>
+                    <th>Sản phẩm</th>
+                    <th class="text-end">Niêm yết / Sale</th>
+                    <th class="text-end">Đối chiếu giá vốn (ADMIN)</th>
+                    <th>Suất &amp; Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Phê duyệt</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${campaigns}" th:classappend="${c.belowCost ? 'table-danger' : ''}">
+                    <td>
+                        <div class="d-flex flex-wrap gap-1 align-items-center mb-1">
+                            <span class="erp-m-code-badge font-monospace" th:text="${c.code}"></span>
+                            <span class="badge"
+                                  th:classappend="${c.placement != null and c.placement.name() == 'HOT_DEAL' ? 'text-bg-warning text-dark' : 'text-bg-danger'}"
+                                  th:text="${c.placement != null and c.placement.name() == 'HOT_DEAL' ? 'Deal Đẹp Có Hạn' : 'Khuyến mãi online'}"></span>
+                        </div>
+                        <div class="fw-bold" th:text="${c.name}"></div>
+                        <div class="small text-secondary" th:text="${'Tạo bởi: ' + c.createdByName}"></div>
+                    </td>
+                    <td>
+                        <span class="badge text-bg-light border font-monospace" th:text="${c.productSku}"></span>
+                        <div class="fw-semibold mt-1" th:text="${c.productName}"></div>
+                    </td>
+                    <td class="text-end">
+                        <div class="small text-secondary text-decoration-line-through" th:text="${#numbers.formatDecimal(c.listPrice,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                        <div class="fw-bold text-danger" th:text="${#numbers.formatDecimal(c.salePrice,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                        <span class="badge text-bg-danger"
+                              th:if="${c.listPrice != null and c.listPrice.signum() > 0}"
+                              th:text="${'-' + #numbers.formatDecimal((c.listPrice - c.salePrice) * 100 / c.listPrice, 1, 0) + '%'}"></span>
+                    </td>
+                    <td class="text-end">
+                        <th:block th:if="${c.referenceCost != null}">
+                            <div class="small text-secondary" th:text="${'Vốn: ' + #numbers.formatDecimal(c.referenceCost,1,'POINT',0,'COMMA') + ' đ'}"></div>
+                            <span th:if="${c.belowCost}" class="badge text-bg-danger"
+                                  th:text="${'⚠ Dưới giá vốn (' + #numbers.formatDecimal(c.estimatedMargin,1,'POINT',0,'COMMA') + ' đ)'}"></span>
+                            <span th:unless="${c.belowCost}" class="badge text-bg-success"
+                                  th:text="${'Lãi gộp: +' + #numbers.formatDecimal(c.estimatedMargin,1,'POINT',0,'COMMA') + ' đ'}"></span>
+                        </th:block>
+                        <span th:if="${c.referenceCost == null}" class="small text-secondary">Chưa có dữ liệu nhập</span>
+                    </td>
+                    <td class="small">
+                        <div>Suất: <strong th:text="${c.usedCount + ' / ' + c.quotaLimit}"></strong></div>
+                        <div th:text="${#temporals.format(c.startsAt,'dd/MM/yyyy HH:mm')}"></div>
+                        <div class="text-secondary" th:text="${'→ ' + #temporals.format(c.endsAt,'dd/MM/yyyy HH:mm')}"></div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${c.status.name() == 'APPROVED' ? (c.liveNow ? 'text-bg-success' : 'text-bg-primary') : (c.status.name() == 'PENDING_APPROVAL' ? 'text-bg-warning text-dark' : (c.status.name() == 'REJECTED' ? 'text-bg-danger' : 'text-bg-secondary'))}"
+                              th:text="${c.status.name() == 'APPROVED' ? (c.liveNow ? 'Đang chạy' : 'Đã duyệt') : (c.status.name() == 'PENDING_APPROVAL' ? 'Chờ duyệt' : (c.status.name() == 'REJECTED' ? 'Từ chối' : 'Tạm ngưng'))}"></span>
+                        <div class="small text-danger mt-1" th:if="${c.rejectionReason}" th:text="${'Lý do: ' + c.rejectionReason}"></div>
+                    </td>
+                    <td class="text-end">
+                        <div th:if="${c.status.name() == 'PENDING_APPROVAL'}" class="d-flex flex-column gap-1 align-items-end">
+                            <form method="post" th:action="@{/marketing/campaigns/{id}/approve(id=${c.id})}">
+                                <button type="submit" class="btn btn-sm fw-semibold"
+                                        th:classappend="${c.belowCost ? 'btn-danger' : 'btn-success'}"
+                                        th:text="${c.belowCost ? 'Vẫn duyệt (bán lỗ)' : 'Phê duyệt'}"></button>
+                            </form>
+                            <form method="post" th:action="@{/marketing/campaigns/{id}/reject(id=${c.id})}" class="d-flex gap-1">
+                                <input name="reason" class="form-control form-control-sm" style="width:140px" placeholder="Lý do từ chối..." required minlength="3">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                            </form>
+                        </div>
+                        <form th:if="${c.status.name() == 'APPROVED'}" method="post" th:action="@{/marketing/campaigns/{id}/disable(id=${c.id})}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Tạm ngưng</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(campaigns)}">
+                    <td colspan="7" class="text-center text-secondary py-5">Chưa có chiến dịch Flash Sale nào.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+(() => {
+    const pctInput = document.getElementById('discountPercent');
+    const searchInput = document.getElementById('productSearchInput');
+    const countBadge = document.getElementById('selectedProductCount');
+    const rows = [...document.querySelectorAll('.js-product-row')];
+    const catBtns = [...document.querySelectorAll('.js-cat-filter')];
+    let activeCat = '';
+
+    const fmtVnd = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
+
+    function updatePreviews() {
+        const pct = Number(pctInput.value);
+        const valid = Number.isFinite(pct) && pct >= 1 && pct <= 90;
+        rows.forEach((row) => {
+            const listPrice = Number(row.dataset.listPrice || 0);
+            const previewEl = row.querySelector('.js-sale-preview');
+            if (!previewEl) return;
+            if (!valid || listPrice <= 0) {
+                previewEl.textContent = 'Nhập % (1-90)';
+                return;
+            }
+            const raw = listPrice * (100 - pct) / 100;
+            let rounded = Math.round(raw / 1000) * 1000;
+            if (rounded < 1000) rounded = Math.round(raw);
+            if (rounded >= listPrice) rounded = Math.max(1, listPrice - 1000);
+            previewEl.textContent = fmtVnd(rounded) + ' (-' + Math.round(pct) + '%)';
+        });
+    }
+
+    function updateCount() {
+        const selected = rows.filter((r) => r.querySelector('.js-product-cb')?.checked).length;
+        if (countBadge) {
+            countBadge.textContent = 'Đã chọn ' + selected + ' sản phẩm';
+            countBadge.className = selected > 0 ? 'badge text-bg-primary fs-6' : 'badge text-bg-secondary fs-6';
+        }
+        rows.forEach((r) => {
+            const checked = r.querySelector('.js-product-cb')?.checked;
+            r.classList.toggle('table-primary', Boolean(checked));
+        });
+    }
+
+    function applyFilter() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+            const matchCat = !activeCat || row.dataset.cat === activeCat;
+            const matchSearch = !q || (row.dataset.search || '').includes(q);
+            row.hidden = !(matchCat && matchSearch);
+        });
+    }
+
+    catBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            activeCat = btn.dataset.cat || '';
+            catBtns.forEach((b) => {
+                const isActive = b === btn;
+                b.classList.toggle('btn-primary', isActive);
+                b.classList.toggle('btn-outline-secondary', !isActive);
+            });
+            applyFilter();
+        });
+    });
+
+    document.querySelectorAll('.js-pct-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            pctInput.value = btn.dataset.pct;
+            updatePreviews();
+        });
+    });
+
+    pctInput?.addEventListener('input', updatePreviews);
+    searchInput?.addEventListener('input', applyFilter);
+
+    rows.forEach((row) => {
+        const cb = row.querySelector('.js-product-cb');
+        row.addEventListener('click', (e) => {
+            if (e.target === cb) return;
+            cb.checked = !cb.checked;
+            updateCount();
+        });
+        cb?.addEventListener('change', updateCount);
+    });
+
+    document.getElementById('btnSelectVisible')?.addEventListener('click', () => {
+        rows.filter((r) => !r.hidden).forEach((r) => {
+            const cb = r.querySelector('.js-product-cb');
+            if (cb) cb.checked = true;
+        });
+        updateCount();
+    });
+    document.getElementById('btnUnselectVisible')?.addEventListener('click', () => {
+        rows.filter((r) => !r.hidden).forEach((r) => {
+            const cb = r.querySelector('.js-product-cb');
+            if (cb) cb.checked = false;
+        });
+        updateCount();
+    });
+    document.getElementById('btnClearAll')?.addEventListener('click', () => {
+        rows.forEach((r) => {
+            const cb = r.querySelector('.js-product-cb');
+            if (cb) cb.checked = false;
+        });
+        updateCount();
+    });
+
+    document.getElementById('campaignCreateForm')?.addEventListener('submit', (e) => {
+        const selected = rows.filter((r) => r.querySelector('.js-product-cb')?.checked).length;
+        if (selected === 0) {
+            e.preventDefault();
+            alert('Vui lòng chọn ít nhất 1 sản phẩm để áp dụng khuyến mãi.');
+        }
+    });
+
+    updatePreviews();
+    updateCount();
+})();
+</script>
+</body>
+</html>

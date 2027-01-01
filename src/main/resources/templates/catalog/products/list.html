@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Sản phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <nav class="erp-m-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/staff}">Quản lý cửa hàng</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <a th:href="@{/admin}">Quản trị hệ thống</a>
+        <span class="material-symbols-outlined" style="font-size:15px">chevron_right</span>
+        <span class="erp-m-breadcrumb-current">Quản lý sản phẩm</span>
+    </nav>
+
+    <!-- Header (Stitch 2204d96784df4e4b80cafa1d92fd5aec) -->
+    <header class="erp-m-header">
+        <div>
+            <div class="erp-m-title-row">
+                <h1 class="erp-m-title">Quản lý sản phẩm</h1>
+                <span class="erp-m-pill" th:text="${'Tổng: ' + products.totalElements + ' sản phẩm'}"></span>
+            </div>
+            <p class="erp-m-subtitle">
+                Quản lý thông tin định danh SKU, danh mục, thương hiệu, giá bán niêm yết, bảo hành và trạng thái kinh doanh.
+            </p>
+        </div>
+        <div class="erp-m-actions">
+            <a th:href="@{/inventory/stock}" class="erp-m-btn-outline">
+                <span class="material-symbols-outlined" style="font-size:18px">warehouse</span>
+                <span>Xem tồn kho</span>
+            </a>
+            <a th:href="@{/admin/catalog/products/new}" class="erp-m-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>
+                <span>Thêm sản phẩm</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Search & Filter Bar -->
+    <section class="erp-m-card">
+        <form th:action="@{/admin/catalog/products}" method="get" class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label for="keyword" class="erp-m-label">Từ khóa</label>
+                <input id="keyword" name="keyword" th:value="${keyword}" class="form-control erp-m-input" placeholder="Tên sản phẩm hoặc SKU">
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label for="categoryId" class="erp-m-label">Danh mục</label>
+                <select id="categoryId" name="categoryId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == categoryId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label for="brandId" class="erp-m-label">Thương hiệu</label>
+                <select id="brandId" name="brandId" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="b : ${brands}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == brandId}"></option>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="status" class="erp-m-label">Trạng thái</label>
+                <select id="status" name="status" class="form-select erp-m-select">
+                    <option value="">Tất cả</option>
+                    <option th:each="s : ${statuses}" th:value="${s}"
+                            th:text="${s.name() == 'ACTIVE' ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"
+                            th:selected="${s == status}"></option>
+                </select>
+            </div>
+            <div class="col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill fw-semibold">Lọc</button>
+                <a th:href="@{/admin/catalog/products}" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Desktop Master Table -->
+    <section class="erp-m-table-card erp-m-desktop-table">
+        <div class="table-responsive">
+            <table class="table erp-m-table">
+                <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th>SKU / Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Thương hiệu</th>
+                    <th class="text-end">Giá niêm yết</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${products.content}">
+                    <td>
+                        <div class="erp-m-thumb">
+                            <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                            <span th:unless="${p.imageUrl}" class="material-symbols-outlined text-secondary" style="font-size:22px" title="Chưa có ảnh">devices</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="erp-m-code-badge mb-1" th:text="${p.sku}"></span>
+                        <div>
+                            <a th:href="@{/admin/catalog/products/{id}(id=${p.id})}" class="fw-bold text-dark text-decoration-none" th:text="${p.name}"></a>
+                        </div>
+                    </td>
+                    <td><span class="badge text-bg-light border fw-semibold" th:text="${p.categoryName}"></span></td>
+                    <td class="fw-semibold" th:text="${p.brandName}"></td>
+                    <td class="text-end text-nowrap fw-bold text-danger" th:text="${#numbers.formatDecimal(p.price, 1, 'POINT', 0, 'COMMA') + ' đ'}"></td>
+                    <td>
+                        <span class="erp-m-status"
+                              th:classappend="${p.status.name() == 'ACTIVE' ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                              th:text="${p.status.name() == 'ACTIVE' ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/admin/catalog/products/{id}(id=${p.id})}" class="btn btn-sm btn-outline-secondary me-1">Chi tiết</a>
+                        <a th:href="@{/admin/catalog/products/{id}/edit(id=${p.id},returnCategoryId=${categoryId},returnBrandId=${brandId},returnKeyword=${keyword},returnStatus=${status},returnPage=${products.number})}" class="btn btn-sm btn-outline-primary me-1"
+                           onclick="return confirm('Bạn muốn sửa sản phẩm này?')">Sửa</a>
+                        <form th:action="@{${'/admin/catalog/products/' + p.id + (p.status.name() == 'ACTIVE' ? '/discontinue' : '/reactivate')}}"
+                              method="post" class="d-inline" onsubmit="return confirm('Bạn chắc chắn muốn đổi trạng thái kinh doanh?')">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                    th:text="${p.status.name() == 'ACTIVE' ? 'Ngừng kinh doanh' : 'Kinh doanh lại'}"></button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${products.empty}">
+                    <td colspan="7" class="text-center text-secondary py-5">Không có sản phẩm phù hợp.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Mobile Card List (390px) -->
+    <section class="erp-m-mobile-cards">
+        <div th:if="${products.empty}" class="erp-m-mobile-item text-center text-secondary py-4">Không có sản phẩm phù hợp.</div>
+        <article class="erp-m-mobile-item" th:each="p : ${products.content}">
+            <div class="d-flex gap-3 mb-2">
+                <div class="erp-m-thumb">
+                    <img th:if="${p.imageUrl}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                    <span th:unless="${p.imageUrl}" class="material-symbols-outlined text-secondary" style="font-size:22px">devices</span>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                        <span class="erp-m-code-badge" th:text="${p.sku}"></span>
+                        <span class="erp-m-status"
+                              th:classappend="${p.status.name() == 'ACTIVE' ? 'erp-m-status-active' : 'erp-m-status-inactive'}"
+                              th:text="${p.status.name() == 'ACTIVE' ? 'Đang kinh doanh' : 'Ngừng kinh doanh'}"></span>
+                    </div>
+                    <a th:href="@{/admin/catalog/products/{id}(id=${p.id})}" class="fw-bold text-dark text-decoration-none d-block" th:text="${p.name}"></a>
+                    <div class="small text-secondary" th:text="${p.categoryName + ' · ' + p.brandName}"></div>
+                    <div class="fw-bold text-danger mt-1" th:text="${#numbers.formatDecimal(p.price, 1, 'POINT', 0, 'COMMA') + ' đ'}"></div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a th:href="@{/admin/catalog/products/{id}/edit(id=${p.id},returnCategoryId=${categoryId},returnBrandId=${brandId},returnKeyword=${keyword},returnStatus=${status},returnPage=${products.number})}" class="btn btn-sm btn-outline-primary flex-fill"
+                   onclick="return confirm('Bạn muốn sửa sản phẩm này?')">Sửa</a>
+                <form th:action="@{${'/admin/catalog/products/' + p.id + (p.status.name() == 'ACTIVE' ? '/discontinue' : '/reactivate')}}"
+                      method="post" class="flex-fill" onsubmit="return confirm('Bạn chắc chắn muốn đổi trạng thái kinh doanh?')" style="margin:0">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                            th:text="${p.status.name() == 'ACTIVE' ? 'Ngừng kinh doanh' : 'Kinh doanh lại'}"></button>
+                </form>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pagination -->
+    <nav th:if="${products.totalPages > 1}" aria-label="Phân trang sản phẩm" class="mb-4">
+        <ul class="pagination flex-wrap mb-0">
+            <li class="page-item" th:if="${products.hasPrevious()}">
+                <a class="page-link" th:href="@{/admin/catalog/products(page=${products.number - 1},keyword=${keyword},categoryId=${categoryId},brandId=${brandId},status=${status})}">Trước</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="${'Trang ' + (products.number + 1) + ' / ' + products.totalPages}"></span>
+            </li>
+            <li class="page-item" th:if="${products.hasNext()}">
+                <a class="page-link" th:href="@{/admin/catalog/products(page=${products.number + 1},keyword=${keyword},categoryId=${categoryId},brandId=${brandId},status=${status})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- ERP Domain Boundary Notice -->
+    <section class="erp-m-card mb-0">
+        <div class="d-flex align-items-start gap-2 small text-secondary">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">inventory_2</span>
+            <div>
+                <strong class="text-dark">Phân định nghiệp vụ tồn kho:</strong>
+                Danh mục sản phẩm quản trị SKU, giá bán niêm yết, thời hạn bảo hành và cấu hình quản lý Serial/IMEI. Mọi biến động tồn kho phải đi qua chứng từ tại <a th:href="@{/inventory/stock}" class="fw-semibold text-primary">Phân hệ Kho hàng</a>.
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>
