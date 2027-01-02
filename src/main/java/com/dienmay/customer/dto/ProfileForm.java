@@ -1,6 +1,6 @@
 package com.dienmay.customer.dto;
 import jakarta.validation.constraints.*;
-public class ProfileForm {
+public class ProfileForm extends com.dienmay.common.address.AddressFields {
     @NotBlank(message="Vui lòng nhập họ tên.") @Size(max=100,message="Họ tên tối đa100 ký tự.") private String fullName;
     @NotBlank(message="Vui lòng nhập số điện thoại.") @Size(max=20) private String phone;
     @Size(max=255,message="Địa chỉ tối đa255 ký tự.") private String address;

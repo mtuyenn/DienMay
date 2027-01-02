@@ -85,7 +85,7 @@ function mountCheckout({ includeOnlineOption, includeOnlineCard = includeOnlineO
   return { delivery, payment, deliveryTabs, paymentCards };
 }
 
-test('checkout JS keeps ONLINE hidden and never re-enables it when option is omitted', () => {
+test('delivery-only checkout keeps COD selected and unavailable ONLINE hidden', () => {
   const { delivery, payment, deliveryTabs, paymentCards } = mountCheckout({
     includeOnlineOption: false,
     includeOnlineCard: true
@@ -95,12 +95,12 @@ test('checkout JS keeps ONLINE hidden and never re-enables it when option is omi
   assert.equal(onlineCard.hidden, true);
 
   deliveryTabs[1].fire('click');
-  assert.equal(delivery.value, 'PICKUP');
-  assert.equal(payment.value, 'PAY_AT_STORE');
+  assert.equal(delivery.value, 'DELIVERY');
+  assert.equal(payment.value, 'COD');
   assert.equal(onlineCard.hidden, true);
 
   onlineCard.fire('click');
-  assert.equal(payment.value, 'PAY_AT_STORE');
+  assert.equal(payment.value, 'COD');
 });
 
 test('checkout JS allows ONLINE selection only when option is rendered', () => {

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/storefront :: head('Điểm thưởng & đổi quà')}"></head>
+<body class="storefront-body">
+<header th:replace="~{fragments/storefront :: nav}"></header>
+<link rel="stylesheet" th:href="@{/css/loyalty.css}">
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <nav class="b2-breadcrumb mb-3" aria-label="Breadcrumb"><a th:href="@{/}">Trang chủ</a><span>/</span><span>Điểm thưởng &amp; đổi quà</span></nav>
+    <div class="acct-layout">
+        <aside th:replace="~{fragments/storefront :: accountSidebar('points')}"></aside>
+        <div class="acct-main">
+            <section class="points-hero">
+                <div>
+                    <span class="points-eyebrow">ĐẶC QUYỀN THÀNH VIÊN</span>
+                    <h1>Mua sắm tích điểm.<br>Đổi quà cho căn bếp.</h1>
+                    <p>Mỗi 1.000đ mua hàng = 1 điểm. Tích lũy từ những đơn đã hoàn tất và chọn món quà bạn thích.</p>
+                    <a href="#rewardCatalog" class="btn btn-light">Khám phá quà tặng <span aria-hidden="true">↓</span></a>
+                </div>
+                <div class="points-balance" aria-label="Số điểm hiện có">
+                    <span class="material-symbols-outlined" aria-hidden="true">stars</span>
+                    <span>Điểm có thể đổi</span>
+                    <strong th:text="${#numbers.formatInteger(loyalty.available(),1,'POINT')}">0</strong>
+                    <small>điểm thành viên</small>
+                </div>
+            </section>
+            <div class="alert alert-warning mt-3" th:if="${loyalty.debt() > 0}">
+                Bạn cần bù <strong th:text="${#numbers.formatInteger(loyalty.debt(),1,'POINT')}"></strong> điểm do trả hàng sau khi đã sử dụng điểm.
+                Điểm từ đơn tiếp theo sẽ bù phần thiếu trước khi có thể đổi quà mới.
+            </div>
+            <section class="points-rules" aria-label="Cách tích và đổi điểm">
+                <div><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span><strong>Mua &amp; nhận hàng</strong><p>Đơn hoàn tất mới cộng điểm, tính trên tiền hàng sau giảm giá, làm tròn xuống mỗi đơn.</p></div>
+                <div><span class="material-symbols-outlined" aria-hidden="true">redeem</span><strong>Chọn quà vừa điểm</strong><p>Xác nhận quà và cách nhận trước khi trừ điểm. Có thể hủy khi chưa bàn giao quà.</p></div>
+                <div><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span><strong>Giao quà miễn phí</strong><p>Nhận tại cửa hàng hoặc giao tận nơi. Theo dõi hãng vận chuyển và mã vận đơn ngay bên dưới.</p></div>
+            </section>
+
+            <section id="rewardCatalog" class="points-section">
+                <div class="points-section-title"><div><span class="points-eyebrow">NHỎ XINH, THIẾT THỰC</span><h2>Quà cho căn bếp của bạn</h2></div><span class="text-secondary small">Đổi điểm, không bù tiền</span></div>
+                <div class="reward-grid">
+                    <article class="reward-card" th:each="reward : ${loyalty.rewards}">
+                        <div class="reward-art">
+                            <img th:if="${reward.imageUrl != null}" th:src="${reward.imageUrl}" th:alt="${reward.name}" width="480" height="360" loading="lazy" class="reward-photo">
+                            <span th:unless="${reward.imageUrl != null}" class="material-symbols-outlined" aria-hidden="true" th:text="${reward.icon}">redeem</span>
+                            <span class="reward-stock" th:text="${reward.stock > 0 ? 'Còn ' + reward.stock + ' quà' : 'Tạm hết quà'}"></span>
+                        </div>
+                        <div class="reward-body">
+                            <h3 th:text="${reward.name}"></h3><p th:text="${reward.description}"></p>
+                            <span class="reward-value" th:text="${'Giá trị tham khảo ~' + #numbers.formatDecimal(reward.referenceValue,1,'POINT',0,'COMMA') + 'đ'}"></span>
+                            <div class="reward-cost"><span class="material-symbols-outlined" aria-hidden="true">stars</span><strong th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT')}"></strong><span>điểm</span></div>
+                            <a th:if="${reward.stock > 0 and loyalty.balance >= reward.pointsCost}" th:href="@{/account/points/redeem/{id}(id=${reward.id})}" class="btn btn-primary w-100">Đổi quà này</a>
+                            <button th:unless="${reward.stock > 0 and loyalty.balance >= reward.pointsCost}" type="button" class="btn btn-primary w-100" disabled th:text="${reward.stock < 1 ? 'Tạm hết quà' : 'Chưa đủ điểm'}"></button>
+                        </div>
+                    </article>
+                </div>
+                <p class="text-secondary small mt-3">Ảnh chụp sản phẩm minh họa. Quà được giao miễn phí, không bù tiền. Điểm không đổi thành tiền mặt; khi trả hàng, hệ thống thu hồi điểm tương ứng.</p>
+            </section>
+
+            <section class="points-section">
+                <h2>Quà đã đổi</h2><p class="text-secondary small">50 lượt gần nhất. Mỗi lượt đổi nhận một phần quà.</p>
+                <p th:if="${#lists.isEmpty(loyalty.redemptions)}" class="points-empty">Chưa có quà đã đổi. Những món quà nhỏ đang chờ bạn!</p>
+                <article th:each="item : ${loyalty.redemptions}" class="reward-order">
+                    <div class="reward-order-heading"><div><strong th:text="${'#' + item.id + ' · ' + item.rewardName}"></strong><small class="d-block text-secondary" th:text="${#temporals.format(item.createdAt,'dd/MM/yyyy HH:mm') + ' · ' + #numbers.formatInteger(item.pointsCost,1,'POINT') + ' điểm'}"></small></div>
+                        <span class="badge rounded-pill" th:classappend="${item.status == 'PENDING' ? 'text-bg-warning' : (item.status == 'SHIPPING' ? 'text-bg-primary' : (item.status == 'FULFILLED' ? 'text-bg-success' : 'text-bg-secondary'))}" th:text="${item.statusLabel()}"></span>
+                    </div>
+                    <p class="small mt-3 mb-1"><strong th:text="${item.deliveryLabel()}"></strong><span th:if="${item.deliveryMethod == 'DELIVERY'}"> · Miễn phí vận chuyển</span></p>
+                    <div th:if="${item.deliveryMethod == 'DELIVERY'}" class="small text-secondary">
+                        <p class="mb-1" th:text="${item.receiverName + ' · ' + item.receiverPhone}"></p><p class="mb-1" th:text="${item.deliveryAddress}"></p>
+                        <p class="mb-1" th:if="${item.trackingCode != null}"><strong th:text="${item.shippingCarrier}"></strong> · Mã vận đơn: <strong th:text="${item.trackingCode}"></strong></p>
+                        <p class="mb-1" th:if="${item.deliveredAt != null}" th:text="${'Đã nhận: ' + #temporals.format(item.deliveredAt,'dd/MM/yyyy HH:mm')}"></p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3" th:if="${item.canCancel() or item.canConfirmReceipt()}">
+                        <form th:if="${item.canCancel()}" th:action="@{/account/points/{id}/cancel(id=${item.id})}" method="post"><button class="btn btn-sm btn-outline-secondary" type="submit">Hủy &amp; hoàn điểm</button></form>
+                        <form th:if="${item.canConfirmReceipt()}" th:action="@{/account/points/{id}/received(id=${item.id})}" method="post"><button class="btn btn-sm btn-success" type="submit">Tôi đã nhận quà</button></form>
+                    </div>
+                </article>
+            </section>
+            <section class="points-section">
+                <h2>Lịch sử điểm</h2><p class="text-secondary small">50 giao dịch gần nhất. Điểm chỉ phát sinh từ đơn hoàn tất sau khi chương trình được áp dụng.</p>
+                <p th:if="${#lists.isEmpty(loyalty.history)}" class="points-empty">Chưa phát sinh điểm. Hoàn tất đơn hàng đầu tiên để bắt đầu tích lũy.</p>
+                <div class="points-history" th:each="entry : ${loyalty.history}"><div><strong th:text="${entry.description}"></strong><small th:text="${#temporals.format(entry.createdAt,'dd/MM/yyyy HH:mm')}"></small></div><strong th:class="${entry.points >= 0 ? 'text-success' : 'text-danger'}" th:text="${(entry.points > 0 ? '+' : '') + #numbers.formatInteger(entry.points,1,'POINT') + ' điểm'}"></strong></div>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/storefront :: footer}"></footer>
+</body></html>

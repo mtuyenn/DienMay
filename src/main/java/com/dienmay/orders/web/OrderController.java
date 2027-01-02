@@ -98,14 +98,17 @@ import java.util.*;
     }
 
     @GetMapping("/checkout")
-    public String checkout(@AuthenticationPrincipal CustomerUserDetails user,
-                           HttpSession session, Model model) {
+    public String checkout(@RequestParam(required=false) String buyNow,@AuthenticationPrincipal CustomerUserDetails user,
+                           HttpSession session, Model model,RedirectAttributes flash) {
         CheckoutForm form = new CheckoutForm();
         Long draftOwner = user.getCustomerId();
-        var cart = CartController.state(session);
+        com.dienmay.storefront.cart.CartState cart;
+        try{cart=buyNow==null?CartController.state(session):CartController.buyNowSelection(session,buyNow);}
+        catch(BusinessException error){flash.addFlashAttribute("error",error.getMessage());return "redirect:/cart";}
         var cartView = carts.view(cart);
         var draftItems = snapshotItems(cartView, cart);
-        form.setPlaceToken(drafts(session).open(draftOwner, draftItems, snapshotUnitPrices(cartView)));
+        form.setPlaceToken(drafts(session).open(draftOwner, draftItems, snapshotUnitPrices(cartView),cart.colorSnapshot(),buyNow!=null));
+        model.addAttribute("buyNow",buyNow!=null);
         form.setDeliveryType(DeliveryType.DELIVERY);
         form.setPaymentMethod(com.dienmay.orders.entity.OrderPaymentMethod.COD);
         var profile = customers.get(user.getCustomerId());
@@ -124,6 +127,7 @@ import java.util.*;
                         @AuthenticationPrincipal CustomerUserDetails user, HttpSession session,
                         Model model, RedirectAttributes flash) {
         Long draftOwner = user.getCustomerId();
+        var checkoutDraft = drafts(session).get(form.getPlaceToken(),draftOwner);
         if (!errors.hasErrors()) try {
             if (form.getDeliveryType() == DeliveryType.PICKUP
                     || form.getPaymentMethod() == com.dienmay.orders.entity.OrderPaymentMethod.PAY_AT_STORE) {
@@ -132,6 +136,7 @@ import java.util.*;
             form.setDeliveryType(DeliveryType.DELIVERY);
             var draft = drafts(session).get(form.getPlaceToken(), draftOwner);
             if (draft == null) throw new BusinessException("Trang đặt hàng đã cũ. Vui lòng mở lại từ giỏ.");
+            form.setDeliveryAddress(com.dienmay.common.address.VietnamAddressBook.resolve(form,form.getDeliveryAddress(),true));
 
             // Hệ thống tự động chọn kho chi nhánh gần địa chỉ khách nhất còn đủ hàng
             Long resolvedBranchId = pages.chooseNearestEligibleBranch(draft.items(), form.getDeliveryAddress());
@@ -140,7 +145,7 @@ import java.util.*;
             }
 
             var lines = draft.items().entrySet().stream().map(e -> new OrderLineRequest(e.getKey(), e.getValue())).toList();
-            String finalNote = appendSelectedColors(form.getNote(), draft.items().keySet(), CartController.state(session).colorSnapshot());
+            String finalNote = appendSelectedColors(form.getNote(), draft.items().keySet(), draft.colors());
             var request = new PlaceOrderRequest(form.getPlaceToken(), resolvedBranchId, DeliveryType.DELIVERY, form.getPaymentMethod(),
                     form.getReceiverName(), form.getReceiverPhone(), form.getDeliveryAddress(), finalNote, lines, form.getVoucherCode(), draft.unitPrices());
             OrderView result = placement.place(request, new CustomerActor(draftOwner));
@@ -148,7 +153,7 @@ import java.util.*;
             // Retry token cũ không được xóa giỏ MỚI khách đã thêm sau lần đặt trước.
             var cart = CartController.state(session);
             synchronized (cart) {
-                if (cart.snapshot().equals(draft.items())) carts.clear(cart);
+                if (!draft.buyNow() && cart.snapshot().equals(draft.items())) carts.clear(cart);
             }
             flash.addFlashAttribute("success", "Đặt hàng thành công.");
             return "redirect:/orders/" + result.code();
@@ -159,11 +164,13 @@ import java.util.*;
             errors.reject("placement", error.getMessage());
         }
         // Luôn dựng lại 1 bản chụp giỏ + giá duy nhất và gắn token mới khớp hoàn toàn với màn hình hiển thị lại.
-        var cart = CartController.state(session);
+        boolean direct = checkoutDraft!=null&&checkoutDraft.buyNow();
+        var cart = direct?com.dienmay.storefront.cart.CartState.fromSnapshot(checkoutDraft.items(),checkoutDraft.colors()):CartController.state(session);
         var refreshedCart = carts.view(cart);
         var refreshedItems = snapshotItems(refreshedCart, cart);
         form.setDeliveryType(DeliveryType.DELIVERY);
-        form.setPlaceToken(drafts(session).open(draftOwner, refreshedItems, snapshotUnitPrices(refreshedCart)));
+        form.setPlaceToken(drafts(session).open(draftOwner, refreshedItems, snapshotUnitPrices(refreshedCart),cart.colorSnapshot(),direct));
+        model.addAttribute("buyNow",direct);
         checkoutModel(user, refreshedCart, refreshedItems, model);
         return "storefront/checkout";
     }
@@ -226,8 +233,13 @@ import java.util.*;
 
     @GetMapping("/checkout/voucher-preview")
     @ResponseBody
-    public VoucherPreview previewVoucher(@RequestParam(name = "code", required = false) String code, HttpSession session) {
-        var cartView = carts.view(CartController.state(session));
+    public VoucherPreview previewVoucher(@RequestParam(name = "code", required = false) String code,
+                                        @RequestParam(required=false) String placeToken,
+                                        @AuthenticationPrincipal CustomerUserDetails user,HttpSession session) {
+        var draft=placeToken==null?null:drafts(session).get(placeToken,user.getCustomerId());
+        if(placeToken!=null&&draft==null)throw new ResourceNotFoundException("Trang đặt hàng đã hết hạn. Vui lòng mở lại.");
+        var state=draft==null?CartController.state(session):com.dienmay.storefront.cart.CartState.fromSnapshot(draft.items(),draft.colors());
+        var cartView = carts.view(state);
         return vouchers.preview(code, cartView.total());
     }
 

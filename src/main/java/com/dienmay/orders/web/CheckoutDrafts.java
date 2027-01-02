@@ -7,8 +7,10 @@ import java.util.*;
 // unitPrices chỉ dùng để phát hiện giá Flash Sale tăng so với lúc khách xem và yêu cầu khách xác nhận lại.
 public class CheckoutDrafts implements Serializable {
     private static final long serialVersionUID=1L;
-    public record Draft(Long customerId,Map<Long,Integer> items,Map<Long,BigDecimal> unitPrices) implements Serializable {
-        public Draft(Long customerId,Map<Long,Integer> items){this(customerId,items,Map.of());}
+    public record Draft(Long customerId,Map<Long,Integer> items,Map<Long,BigDecimal> unitPrices,
+                        Map<Long,String> colors,boolean buyNow) implements Serializable {
+        public Draft(Long customerId,Map<Long,Integer> items){this(customerId,items,Map.of(),Map.of(),false);}
+        public Draft(Long customerId,Map<Long,Integer> items,Map<Long,BigDecimal> unitPrices){this(customerId,items,unitPrices,Map.of(),false);}
     }
     private final LinkedHashMap<String,Draft> drafts=new LinkedHashMap<>();
     private final Map<String,Long> guestOwners=new HashMap<>();
@@ -19,8 +21,11 @@ public class CheckoutDrafts implements Serializable {
     }
 
     public synchronized String open(Long customerId,Map<Long,Integer> items,Map<Long,BigDecimal> unitPrices){
+        return open(customerId,items,unitPrices,Map.of(),false);
+    }
+    public synchronized String open(Long customerId,Map<Long,Integer> items,Map<Long,BigDecimal> unitPrices,Map<Long,String> colors,boolean buyNow){
         String token=UUID.randomUUID().toString();
-        drafts.put(token,new Draft(customerId,Map.copyOf(items),unitPrices==null?Map.of():Map.copyOf(unitPrices)));
+        drafts.put(token,new Draft(customerId,Map.copyOf(items),unitPrices==null?Map.of():Map.copyOf(unitPrices),Map.copyOf(colors),buyNow));
         while(drafts.size()>10){String oldest=drafts.keySet().iterator().next();drafts.remove(oldest);guestOwners.remove(oldest);}
         return token;
     }

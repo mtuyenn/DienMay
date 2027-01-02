@@ -31,6 +31,10 @@
                         </p>
                     </div>
                     <div class="acct-quick-links">
+                        <a th:href="@{/account/points}" class="btn btn-outline-primary btn-sm acct-quick-btn">
+                            <span class="material-symbols-outlined" style="font-size:17px">redeem</span>
+                            <span>Điểm thưởng &amp; đổi quà</span>
+                        </a>
                         <a th:href="@{/account/orders}" class="btn btn-outline-primary btn-sm acct-quick-btn">
                             <span class="material-symbols-outlined" style="font-size:17px">inventory_2</span>
                             <span>Đơn hàng của tôi</span>
@@ -82,9 +86,8 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="address" class="auth-label">Địa chỉ giao nhận mặc định</label>
-                            <textarea id="address" class="form-control auth-input-plain" th:field="*{address}" maxlength="255" rows="3" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố..."></textarea>
-                            <div class="text-danger small mt-1" th:errors="*{address}"></div>
+                            <h3 class="auth-label">Địa chỉ giao nhận mặc định</h3>
+                            <div th:replace="~{fragments/address :: picker('address','profile-address',false)}"></div>
                         </div>
                     </div>
 

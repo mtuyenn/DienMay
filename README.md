@@ -7,5 +7,7 @@
 - [Chạy demo và đăng nhập](docs/demo.md)
 - [Kiểm tra trước buổi thuyết trình](docs/testing.md)
 - [Cấu hình cục bộ](docs/operations.md)
+- [Mua ngay, tích điểm và đổi quà](docs/loyalty.md)
+- [Chọn tỉnh/thành, phường/xã và địa chỉ cụ thể](docs/vietnam-addresses.md)
 
 Khi dịch vụ đã sẵn sàng, mở [website](http://127.0.0.1:8081/), [đăng nhập khách](http://127.0.0.1:8081/customer/login) hoặc [đăng nhập nhân viên](http://127.0.0.1:8081/login). [VNPAY Sandbox](docs/demo.md#vnpay-sandbox) nằm trong UC21. Bản demo mặc định hỗ trợ mô phỏng, COD hoặc trả tại cửa hàng. Chỉ dùng thông tin thử nghiệm.
