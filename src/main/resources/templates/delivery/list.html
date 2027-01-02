@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Giao hàng')}"></head>
+<body class="delivery-body">
+<link rel="stylesheet" th:href="@{/css/delivery.css}">
+<header th:replace="~{delivery/fragments :: nav}"></header>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"><div><p class="delivery-eyebrow">GIAO HÀNG NỘI BỘ</p><h1 class="h3 fw-bold">Danh sách giao hàng</h1><p class="text-secondary mb-0">Nhận đơn đã được xác nhận, giao đến khách và cập nhật kết quả.</p></div><a class="btn btn-outline-primary" th:href="@{/delivery(tab=${tab})}">Làm mới danh sách</a></div>
+    <nav class="delivery-tabs mb-4" aria-label="Nhóm đơn giao hàng">
+        <a th:href="@{/delivery(tab='waiting')}" th:classappend="${tab=='waiting'} ? 'active'">Chờ nhận giao</a>
+        <a th:href="@{/delivery(tab='mine')}" th:classappend="${tab=='mine'} ? 'active'">Đang giao của tôi</a>
+        <a th:href="@{/delivery(tab='history')}" th:classappend="${tab=='history'} ? 'active'">Lịch sử giao</a>
+    </nav>
+    <div class="delivery-empty" th:if="${result.empty}"><span class="material-symbols-outlined">local_shipping</span><h2 class="h5">Chưa có đơn trong danh sách này</h2><p class="text-secondary mb-0" th:text="${tab=='waiting' ? 'Đơn sẽ xuất hiện khi admin xác nhận. Bấm làm mới để kiểm tra đơn mới.' : 'Các đơn bạn nhận giao sẽ được hiển thị tại đây.'}"></p></div>
+    <div class="row g-3">
+        <div class="col-md-6 col-xl-4" th:each="o : ${result.content}">
+            <article class="delivery-card h-100">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><strong th:text="${o.code}"></strong><span th:replace="~{fragments/order-status :: status(${o.status})}"></span></div>
+                <p class="small text-secondary mb-2">Lấy hàng: <strong th:text="${o.branchName}"></strong></p>
+                <h2 class="h6 fw-bold" th:text="${o.receiverName}"></h2><p class="delivery-address" th:text="${o.deliveryAddress}"></p>
+                <p class="small" th:if="${o.paymentMethod.name()=='COD'}">Cần thu COD: <strong class="text-primary" th:text="${#numbers.formatInteger(o.totalAmount,1,'POINT')+' đ'}"></strong></p>
+                <p class="small text-success" th:if="${o.paymentMethod.name()=='ONLINE'}">Đã thanh toán online · Không thu thêm tiền</p>
+                <a class="btn btn-primary w-100 mt-auto" th:href="@{/delivery/{id}(id=${o.id})}" th:text="${tab=='waiting' ? 'Xem đơn & nhận giao' : 'Xem chi tiết'}"></a>
+            </article>
+        </div>
+    </div>
+    <nav th:if="${result.totalPages>1}" aria-label="Phân trang" class="d-flex justify-content-center align-items-center gap-3 mt-4">
+        <a th:if="${result.hasPrevious()}" class="btn btn-outline-primary" th:href="@{/delivery(tab=${tab},page=${result.number-1})}">Trang trước</a><span th:text="${'Trang '+(result.number+1)+' / '+result.totalPages}"></span><a th:if="${result.hasNext()}" class="btn btn-outline-primary" th:href="@{/delivery(tab=${tab},page=${result.number+1})}">Trang sau</a>
+    </nav>
+</main>
+</body></html>

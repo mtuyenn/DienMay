@@ -23,6 +23,29 @@ class CustomerWebTest extends com.dienmay.support.ActiveEmployeeWebFixture {
     @Autowired MockMvc mvc;
     @MockitoBean CustomerService customers;
     @MockitoBean CustomerSessionLogin login;
+    @MockitoBean com.dienmay.customer.auth.CustomerUserDetailsService details;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
+    private void customerCredentials(){
+        var customer=new com.dienmay.customer.entity.Customer();org.springframework.test.util.ReflectionTestUtils.setField(customer,"id",1L);
+        customer.setEmail("nam@example.com");customer.setFullName("Nam");customer.setPasswordHash(passwords.encode("Customer@123"));
+        when(details.loadUserByUsername("nam@example.com")).thenReturn(new com.dienmay.customer.auth.CustomerUserDetails(customer));
+        when(activeCustomers.findActivePasswordHash(1L)).thenReturn(java.util.Optional.of(customer.getPasswordHash()));
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans={false,true})
+    void normalLoginGoesHomeWhetherOrNotCartHasItems(boolean withCart)throws Exception{
+        customerCredentials();var session=new org.springframework.mock.web.MockHttpSession();
+        if(withCart)org.springframework.test.util.ReflectionTestUtils.invokeMethod(com.dienmay.storefront.web.CartController.state(session),"put",7L,3);
+        mvc.perform(post("/customer/login").session(session).with(csrf()).param("username","nam@example.com").param("password","Customer@123")).andExpect(redirectedUrl("/"));
+        if(withCart)org.assertj.core.api.Assertions.assertThat(com.dienmay.storefront.web.CartController.state(session).snapshot()).containsEntry(7L,3);
+    }
+    @Test void loginStillResumesSavedBuyNowCheckout()throws Exception{
+        customerCredentials();var session=new org.springframework.mock.web.MockHttpSession();String selection=java.util.UUID.randomUUID().toString();
+        var request=new org.springframework.mock.web.MockHttpServletRequest();request.setSession(session);request.setMethod("GET");request.setRequestURI("/checkout");request.setQueryString("buyNow="+selection);
+        var cache=new org.springframework.security.web.savedrequest.HttpSessionRequestCache();cache.setSessionAttrName("CUSTOMER_SAVED_REQUEST");cache.saveRequest(request,new org.springframework.mock.web.MockHttpServletResponse());
+        mvc.perform(post("/customer/login").session(session).with(csrf()).param("username","nam@example.com").param("password","Customer@123"))
+                .andExpect(redirectedUrl("http://localhost/checkout?buyNow="+selection+"&continue"));
+    }
     @Test void register_anonymous_formAccessible()throws Exception{mvc.perform(get("/register")).andExpect(status().isOk());}
     @Test void login_wrongCredentials_messageDoesNotRevealEmailExistence()throws Exception{mvc.perform(get("/customer/login?error")).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Email hoặc mật khẩu không đúng")));}
     @Test void register_missingCsrf_forbidden()throws Exception{mvc.perform(post("/register")).andExpect(status().isForbidden());verifyNoInteractions(customers,login);}

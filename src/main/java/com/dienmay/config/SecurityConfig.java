@@ -38,7 +38,11 @@ public class SecurityConfig {
         // Customer phải đọc đúng saved request riêng để sau login quay lại checkout và giữ giỏ.
         success.setRequestCache(cache(realm==LoginAttemptLimiter.Realm.CUSTOMER?"CUSTOMER_SAVED_REQUEST":"EMPLOYEE_SAVED_REQUEST"));
         http.formLogin(f->f.failureHandler(protection.failure(realm,path)).successHandler((request,response,authentication)->{
-            protection.succeeded(realm,request);success.onAuthenticationSuccess(request,response,authentication);
+            protection.succeeded(realm,request);
+            if(realm==LoginAttemptLimiter.Realm.EMPLOYEE&&authentication.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_SHIPPER"))){
+                cache("EMPLOYEE_SAVED_REQUEST").removeRequest(request,response);
+                new org.springframework.security.web.DefaultRedirectStrategy().sendRedirect(request,response,"/delivery");
+            }else success.onAuthenticationSuccess(request,response,authentication);
         }));
     }
     public static final String CUSTOMER_CONTEXT="CUSTOMER_SECURITY_CONTEXT";
@@ -77,9 +81,9 @@ public class SecurityConfig {
             .sessionManagement(c->c.sessionFixation(f->f.changeSessionId()))
             .authorizeHttpRequests(a->a.requestMatchers(com.dienmay.customer.auth.CustomerSessionFilter.PROTECTED).hasRole("CUSTOMER")
                 .anyRequest().permitAll())
-            .formLogin(f->f.loginPage("/customer/login").loginProcessingUrl("/customer/login").failureUrl("/customer/login?error").defaultSuccessUrl("/checkout",false).permitAll());
+            .formLogin(f->f.loginPage("/customer/login").loginProcessingUrl("/customer/login").failureUrl("/customer/login?error").defaultSuccessUrl("/",false).permitAll());
         http.addFilterBefore(new com.dienmay.customer.auth.CustomerSessionFilter(customerRecords,contexts,tokens),org.springframework.security.web.access.intercept.AuthorizationFilter.class);
-        protectLogin(http,loginProtection,LoginAttemptLimiter.Realm.CUSTOMER,"/customer/login","/checkout",false);
+        protectLogin(http,loginProtection,LoginAttemptLimiter.Realm.CUSTOMER,"/customer/login","/",false);
         logout(http,"/customer/logout","/customer/login?logout",contexts,tokens);return http.build();
     }
     @Bean @Order(2)
@@ -96,6 +100,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/payments/vnpay/ipn").permitAll()
                 .requestMatchers("/actuator","/actuator/**").denyAll()
                 .requestMatchers("/login").permitAll()
+                .requestMatchers("/delivery", "/delivery/**").hasRole("SHIPPER")
                 .requestMatchers(HttpMethod.GET, "/staff", "/inventory/serials").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.HEAD, "/staff").hasRole("ADMIN")
                 .requestMatchers("/inventory/**", "/admin/**", "/marketing", "/marketing/**",

@@ -83,12 +83,13 @@ import java.util.*;
         BigDecimal discount=BigDecimal.ZERO;String appliedVoucher=null;
         if(request.voucherCode()!=null&&!request.voucherCode().isBlank()){
             if(voucherService==null)throw new BusinessException("Hệ thống voucher hiện chưa sẵn sàng.");
-            discount=money(voucherService.redeemForOrder(request.voucherCode(),subtotal));
+            discount=money(voucherService.redeemForOrder(request.voucherCode(),subtotal,actor.customerId()));
             appliedVoucher=request.voucherCode();
         }
         BigDecimal finalTotal=money(subtotal.subtract(discount));
         CustomerOrder order=new CustomerOrder();order.setCode("TMP-"+UUID.randomUUID());order.setPlaceToken(request.placeToken());order.setRequestHash(hash);order.setCustomer(customer);order.setBranch(branch);order.setStatus(online?OrderStatus.PENDING_PAYMENT:OrderStatus.PLACED);order.setDeliveryType(request.deliveryType());order.setPaymentMethod(request.paymentMethod());order.setReceiverName(request.receiverName());order.setReceiverPhone(request.receiverPhone());order.setDeliveryAddress(request.deliveryAddress());order.setNote(request.note());order.setVoucherCode(appliedVoucher);order.setSubtotal(subtotal);order.setDiscountAmount(discount);order.setTotalAmount(finalTotal);order.setCreatedAt(now);order.setUpdatedAt(now);order.setExpiresAt(online?now.plusMinutes(properties.getHoldMinutes()):now.plusHours(properties.getPlacedHoldHours()));
         order=orders.saveAndFlush(order);order.setCode("DH-"+now.toLocalDate().format(DateTimeFormatter.BASIC_ISO_DATE)+"-"+String.format(Locale.ROOT,"%05d",order.getId()));
+        if(appliedVoucher!=null)voucherService.attachToOrder(appliedVoucher,actor.customerId(),order.getId());
         for(var line:request.items()){
             Product product=selected.get(line.productId());BigDecimal unitPrice=unitPrices.getOrDefault(product.getId(),product.getPrice());
             OrderItem item=new OrderItem();item.setOrder(order);item.setProduct(product);item.setQuantity(line.quantity());item.setUnitPrice(unitPrice);item.setLineTotal(unitPrice.multiply(BigDecimal.valueOf(line.quantity())));item=items.saveAndFlush(item);

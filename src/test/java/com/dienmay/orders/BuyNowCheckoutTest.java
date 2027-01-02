@@ -70,6 +70,15 @@ class BuyNowCheckoutTest extends com.dienmay.support.ActiveEmployeeWebFixture {
         var user=new CustomerUserDetails(c);
         session.setAttribute(SecurityConfig.CUSTOMER_CONTEXT,new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(user,null,user.getAuthorities())));
     }
+    @Test void buyNowCheckoutListsOwnedVoucherWithItsConditions()throws Exception{
+        var owned=new com.dienmay.loyalty.service.OwnedVoucherService.Owned(5,"LP-CHECKOUT",1,10,new BigDecimal("1000000"),new BigDecimal("100000"),java.time.LocalDateTime.now().plusDays(30),null,"AVAILABLE",true);
+        when(vouchers.wallet(eq(1L),any())).thenReturn(List.of(owned));
+        mvc.perform(get(start(7,5,"Xanh")).session(session)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("LP-CHECKOUT")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("1.000.000")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-voucher-pick")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("checkout-vouchers.js")));
+    }
     private String start(long id,int quantity,String color)throws Exception{
         return mvc.perform(post("/cart/buy-now").session(session).with(csrf()).param("productId",String.valueOf(id))
                 .param("quantity",String.valueOf(quantity)).param("color",color)).andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
@@ -119,7 +128,7 @@ class BuyNowCheckoutTest extends com.dienmay.support.ActiveEmployeeWebFixture {
         var drafts=(CheckoutDrafts)session.getAttribute("CHECKOUT_DRAFTS");
         assertThat(drafts.get(firstToken,1L).items()).containsExactly(Map.entry(7L,1));assertThat(drafts.get(secondToken,1L).items()).containsExactly(Map.entry(8L,2));
         mvc.perform(get("/checkout/voucher-preview").session(session).param("code","DEMO").param("placeToken",firstToken)).andExpect(status().isOk());
-        verify(vouchers).preview("DEMO",new BigDecimal("250000"));
+        verify(vouchers).preview(eq("DEMO"),eq(new BigDecimal("250000")),anyLong());
         assertThat(cart.snapshot()).containsExactly(Map.entry(9L,20));
     }
 

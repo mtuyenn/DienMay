@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết giao hàng')}"></head>
+<body class="delivery-body">
+<link rel="stylesheet" th:href="@{/css/delivery.css}">
+<header th:replace="~{delivery/fragments :: nav}"></header>
+<main class="container py-4 py-lg-5">
+    <a class="d-inline-block mb-3" th:href="@{/delivery}">← Danh sách giao hàng</a>
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4"><h1 class="h3 fw-bold mb-0" th:text="${order.code}"></h1><span th:replace="~{fragments/order-status :: status(${order.status})}"></span></div>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <section class="delivery-card mb-3"><h2 class="h5 fw-bold">Thông tin giao nhận</h2><dl class="delivery-info mb-0">
+                <dt>Kho lấy hàng</dt><dd><strong th:text="${order.branchName}"></strong><div th:text="${order.pickupAddress}"></div></dd>
+                <dt>Người nhận</dt><dd th:text="${order.receiverName}"></dd>
+                <dt>Điện thoại</dt><dd><a th:href="${'tel:'+order.receiverPhone}" th:text="${order.receiverPhone}"></a></dd>
+                <dt>Giao đến</dt><dd th:text="${order.deliveryAddress}"></dd>
+                <dt th:if="${order.note}">Ghi chú</dt><dd th:if="${order.note}" th:text="${order.note}"></dd>
+                <dt th:if="${order.trackingCode}">Mã vận đơn</dt><dd th:if="${order.trackingCode}" th:text="${order.trackingCode}"></dd>
+            </dl></section>
+            <section class="delivery-card"><h2 class="h5 fw-bold">Hàng cần giao</h2><ul class="list-group list-group-flush"><li th:each="item : ${order.items}" class="list-group-item d-flex justify-content-between gap-3 px-0"><span th:text="${item.name}"></span><strong class="text-nowrap" th:text="${'× '+item.quantity}"></strong></li></ul></section>
+        </div>
+        <aside class="col-lg-5"><section class="delivery-card">
+            <h2 class="h5 fw-bold">Kết quả giao hàng</h2>
+            <div class="delivery-amount mb-3"><span th:text="${order.paymentMethod.name()=='COD' ? 'Tiền COD phải thu' : 'Khách đã thanh toán online'}"></span><strong th:text="${order.paymentMethod.name()=='COD' ? #numbers.formatInteger(order.totalAmount,1,'POINT')+' đ' : 'Không thu thêm tiền'}"></strong></div>
+            <form th:if="${!order.claimed}" th:action="@{/delivery/{id}/claim(id=${order.id})}" method="post">
+                <input type="hidden" name="version" th:value="${order.version}"><p class="small text-secondary">Nhận hàng tại kho và bấm nhận giao. Đơn sẽ được chuyển vào danh sách đang giao của bạn.</p><button class="btn btn-primary w-100 py-3">Nhận giao đơn này</button>
+            </form>
+            <form th:if="${order.claimed and order.status.name()=='SHIPPING'}" th:action="@{/delivery/{id}/complete(id=${order.id})}" method="post">
+                <input type="hidden" name="version" th:value="${order.version}">
+                <div th:if="${order.paymentMethod.name()=='COD'}" class="mb-3"><label class="form-label fw-semibold" for="cashReceived">Tiền mặt thực nhận từ khách (đ)</label><input class="form-control form-control-lg" id="cashReceived" name="cashReceived" type="number" step="1" th:min="${order.totalAmount}" required placeholder="Nhập số tiền đã thu"><p class="small text-secondary mt-2">Nhập đủ tiền COD. Nếu khách đưa dư, hoàn lại phần chênh lệch cho khách.</p></div>
+                <p th:if="${order.paymentMethod.name()=='ONLINE'}" class="alert alert-success">Đơn đã thanh toán online. Chỉ xác nhận sau khi bàn giao đủ hàng cho khách.</p>
+                <label class="d-flex align-items-start gap-2 small mb-3"><input class="form-check-input mt-1" type="checkbox" name="delivered" value="true" required><span>Tôi đã bàn giao đủ hàng cho khách và thu đủ COD nếu có.</span></label>
+                <button class="btn btn-success w-100 py-3">Hoàn thành giao hàng</button>
+            </form>
+            <p th:if="${order.status.name()=='COMPLETED'}" class="alert alert-success mb-0">Đơn đã giao thành công. Hóa đơn, bảo hành và điểm thưởng đã được cập nhật.</p>
+            <p th:if="${order.status.name()=='CANCELLED'}" class="alert alert-warning mb-0">Đơn đã hủy. Không tiếp tục giao hoặc thu tiền.</p>
+        </section></aside>
+    </div>
+</main>
+</body></html>

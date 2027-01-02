@@ -6,6 +6,8 @@ import com.dienmay.customer.entity.Customer;
 import com.dienmay.loyalty.dto.LoyaltyViews.*;
 import com.dienmay.loyalty.dto.RewardDeliveryForm;
 import com.dienmay.loyalty.service.LoyaltyService;
+import com.dienmay.loyalty.service.RewardCatalogService;
+import com.dienmay.loyalty.dto.RewardForm;
 import com.dienmay.loyalty.web.*;
 import com.dienmay.support.InventoryTestUsers;
 import org.junit.jupiter.api.*;
@@ -33,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LoyaltyWebTest extends com.dienmay.support.ActiveEmployeeWebFixture {
     @Autowired MockMvc mvc;
     @MockitoBean LoyaltyService loyalty;
+    @MockitoBean RewardCatalogService catalog;
     MockHttpSession session;
     Reward kettle;
 
@@ -112,5 +115,43 @@ class LoyaltyWebTest extends com.dienmay.support.ActiveEmployeeWebFixture {
         mvc.perform(post("/admin/rewards/8/ship").with(user(InventoryTestUsers.user("ADMIN",1,1))).with(csrf())
                 .param("shippingCarrier","Giao hàng mẫu").param("trackingCode","VD-123")).andExpect(redirectedUrl("/admin/rewards"));
         verify(loyalty).ship(eq(8L),eq("Giao hàng mẫu"),eq("VD-123"),any());
+    }
+    @Test void adminCanOpenNewAndEditGiftFormsAndSeeCatalogControls()throws Exception{
+        var form=new RewardForm();form.setName("Quà mẫu");form.setDescription("Dụng cụ bếp");form.setPointsCost(1000L);form.setReferenceValue(new BigDecimal("25000"));
+        when(catalog.newForm(any())).thenReturn(new RewardForm());when(catalog.edit(eq(1L),any())).thenReturn(new RewardCatalogService.Editor(form,kettle.imageUrl(),3));
+        when(loyalty.rewardsForAdmin(any())).thenReturn(List.of(kettle));when(loyalty.redemptionsForAdmin(any())).thenReturn(List.of());
+        mvc.perform(get("/admin/rewards").with(user(InventoryTestUsers.user("ADMIN",1,1)))).andExpect(status().isOk()).andExpect(content().string(containsString("/admin/rewards/new"))).andExpect(content().string(containsString("/admin/rewards/catalog/1/edit")));
+        mvc.perform(get("/admin/rewards/new").with(user(InventoryTestUsers.user("ADMIN",1,1)))).andExpect(status().isOk()).andExpect(content().string(containsString("multipart/form-data"))).andExpect(content().string(containsString("name=\"photo\"")));
+        mvc.perform(get("/admin/rewards/catalog/1/edit").with(user(InventoryTestUsers.user("ADMIN",1,1)))).andExpect(status().isOk()).andExpect(content().string(containsString(kettle.imageUrl())));
+    }
+    @Test void giftChangesRequireAdminCsrfAndValidInput()throws Exception{
+        when(catalog.newForm(any())).thenReturn(new RewardForm());
+        mvc.perform(multipart("/admin/rewards/catalog").file("photo",new byte[]{1}).with(user(InventoryTestUsers.user("ADMIN",1,1)))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/rewards/new").with(user(InventoryTestUsers.user("SHIPPER",1,1)))).andExpect(status().isForbidden());
+        mvc.perform(multipart("/admin/rewards/catalog").with(user(InventoryTestUsers.user("ADMIN",1,1))).with(csrf()).param("name","Tên còn giữ").param("pointsCost","-1"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("rewardForm","pointsCost","description","referenceValue"))
+                .andExpect(result->org.assertj.core.api.Assertions.assertThat(org.springframework.web.util.HtmlUtils.htmlUnescape(result.getResponse().getContentAsString())).contains("Tên còn giữ"));
+        verify(catalog,never()).create(any(),any(),any());
+        mvc.perform(post("/admin/rewards/catalog/1/visibility").with(user(InventoryTestUsers.user("ADMIN",1,1))).with(csrf()).param("active","false")).andExpect(redirectedUrl("/admin/rewards"));verify(catalog).visibility(eq(1L),eq(false),any());
+    }
+    @Test void validGiftUploadUsesServiceAndReturnsToList()throws Exception{
+        var photo=new org.springframework.mock.web.MockMultipartFile("photo","gift.jpg","image/jpeg",new byte[]{1,2,3});
+        mvc.perform(multipart("/admin/rewards/catalog").file(photo).with(user(InventoryTestUsers.user("ADMIN",1,1))).with(csrf())
+                .param("name","Thìa bếp").param("description","Thìa nấu ăn").param("pointsCost","1000").param("referenceValue","25000").param("initialStock","5").param("active","true"))
+                .andExpect(redirectedUrl("/admin/rewards")).andExpect(flash().attributeExists("success"));verify(catalog).create(any(RewardForm.class),any(),any());
+    }
+    @Test void multipartFailureReturnsToGiftFormInsteadOfProductManagement()throws Exception{
+        when(catalog.create(any(),any(),any())).thenThrow(new org.springframework.web.multipart.MaxUploadSizeExceededException(2097152));
+        mvc.perform(multipart("/admin/rewards/catalog").file("photo",new byte[]{1}).with(user(InventoryTestUsers.user("ADMIN",1,1))).with(csrf())
+                .param("name","Quà bếp").param("description","Dụng cụ nấu ăn").param("pointsCost","1000").param("referenceValue","25000"))
+                .andExpect(redirectedUrl("/admin/rewards/new")).andExpect(flash().attributeExists("error"));
+    }
+    @Test void voucherRewardShowsConditionsAndNoShippingAddressForm()throws Exception{
+        var coupon=new Reward(2,"Voucher giảm 30%","Ưu đãi thành viên","confirmation_number",40000,new BigDecimal("1000000"),10,true,UUID.randomUUID().toString(),null,new VoucherOffer(30,new BigDecimal("5000000"),new BigDecimal("1000000"),30));
+        var delivery=new RewardDeliveryForm();when(loyalty.checkout(7,2)).thenReturn(new RedemptionCheckout(coupon,100000,delivery));
+        mvc.perform(get("/account/points/redeem/2").session(session)).andExpect(status().isOk()).andExpect(content().string(containsString("5.000.000")))
+                .andExpect(content().string(containsString("1.000.000"))).andExpect(content().string(not(containsString("data-address-province"))));
+        var owned=new com.dienmay.loyalty.service.OwnedVoucherService.Owned(1,"LP-TEST",7,30,new BigDecimal("5000000"),new BigDecimal("1000000"),LocalDateTime.now().plusDays(30),null,"AVAILABLE",true);
+        when(loyalty.wallet(7)).thenReturn(List.of(owned));mvc.perform(get("/account/points").session(session)).andExpect(status().isOk()).andExpect(content().string(containsString("LP-TEST"))).andExpect(content().string(containsString("Ví voucher")));
     }
 }

@@ -14,6 +14,8 @@
 
 Mã bắt đầu ở [com.dienmay](../src/main/java/com/dienmay). Controller nhận yêu cầu, service quyết định điều kiện nghiệp vụ, repository truy cập dữ liệu. [SecurityConfig](../src/main/java/com/dienmay/config/SecurityConfig.java) tách quyền khách và nhân viên. Ở lớp service phải kiểm tra lại chi nhánh và quyền sở hữu đơn.
 
+**Cập nhật giao nhận:** website có vai trò `SHIPPER` và [trang giao hàng riêng](delivery.md). Admin xác nhận đơn, shipper nhận giao và xác nhận hoàn tất/thu COD; các mô tả nhân viên bàn giao bên dưới cần đọc cùng quy trình mới này. Việc hoàn tất vẫn dùng chung đường xuất hóa đơn, cập nhật kho/serial, bảo hành và điểm thưởng.
+
 ## Phân quyền
 
 Xem [bốn vai trò và phạm vi từng nghiệp vụ](use-cases.md#bốn-vai-trò). Trang nội bộ dùng ba quyền từ bảng `role`. Khách hàng có vùng đăng nhập và giỏ hàng riêng. Giao diện chỉ hiện các mục được phép. Máy chủ kiểm tra cả quyền truy cập đường dẫn và phạm vi dữ liệu.

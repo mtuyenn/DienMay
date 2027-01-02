@@ -8,6 +8,17 @@ import java.util.*;
 public interface OrderRepository extends JpaRepository<CustomerOrder,Long> {
     @EntityGraph(attributePaths={"branch"})
     @Query("""
+        select o from CustomerOrder o where o.deliveryType=com.dienmay.orders.entity.DeliveryType.DELIVERY
+        and ((:tab='waiting' and o.deliveryEmployeeId is null and o.status in
+            (com.dienmay.orders.entity.OrderStatus.CONFIRMED,com.dienmay.orders.entity.OrderStatus.SHIPPING))
+          or (:tab='mine' and o.deliveryEmployeeId=:employee and o.status=com.dienmay.orders.entity.OrderStatus.SHIPPING)
+          or (:tab='history' and o.deliveryEmployeeId=:employee and o.status in
+            (com.dienmay.orders.entity.OrderStatus.COMPLETED,com.dienmay.orders.entity.OrderStatus.CANCELLED)))
+        order by o.updatedAt desc,o.id desc
+        """)
+    org.springframework.data.domain.Page<CustomerOrder> searchDelivery(@Param("employee") Long employee,@Param("tab") String tab,Pageable page);
+    @EntityGraph(attributePaths={"branch"})
+    @Query("""
         select o from CustomerOrder o where (:branch is null or o.branch.id=:branch)
         and (:status is null or o.status=:status)
         and (:start is null or o.createdAt>=:start) and (:end is null or o.createdAt<:end)

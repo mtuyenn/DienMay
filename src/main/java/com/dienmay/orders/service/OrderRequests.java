@@ -16,6 +16,7 @@ import java.security.MessageDigest;
         if(raw==null)throw new BusinessException("Thiếu thông tin đặt hàng.");
         String token=trim(raw.placeToken());try{if(token==null||!UUID.fromString(token).toString().equals(token))throw new IllegalArgumentException();}catch(IllegalArgumentException error){throw new BusinessException("Token đặt hàng không hợp lệ.");}
         var r=new PlaceOrderRequest(token,raw.branchId(),raw.deliveryType(),raw.paymentMethod(),trim(raw.receiverName()),CustomerService.phone(raw.receiverPhone()),trim(raw.deliveryAddress()),trim(raw.note()),raw.items()==null?null:new ArrayList<>(raw.items()),com.dienmay.marketing.service.VoucherService.normalizeCode(raw.voucherCode()));
+        com.dienmay.marketing.service.VoucherService.singleCode(r.voucherCode());
         var errors=validator.validate(r);if(!errors.isEmpty())throw new BusinessException(errors.stream().map(v->v.getMessage()).sorted().collect(java.util.stream.Collectors.joining("; ")));
         Set<Long> ids=new HashSet<>();for(var item:r.items()){if(item==null||!ids.add(item.productId()))throw new BusinessException("Mỗi sản phẩm chỉ được xuất hiện một dòng.");}
         if(r.deliveryType()==DeliveryType.DELIVERY&&r.deliveryAddress()==null)throw new BusinessException("Giao tận nơi bắt buộc địa chỉ nhận hàng.");

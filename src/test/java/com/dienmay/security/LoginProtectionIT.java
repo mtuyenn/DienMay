@@ -70,7 +70,7 @@ class LoginProtectionIT extends MySqlIntegrationTestBase {
     @DisplayName("Clock giả tiến năm phút: đăng nhập đúng được chấp nhận")
     void login_blockExpired_acceptsCorrectPassword(String path)throws Exception{
         for(int i=0;i<5;i++)wrong(path,name(path),ip);blocked(path,name(path),ip);clock.advance(Duration.ofMinutes(5));
-        assertThat(attempt(path,name(path),PASSWORD,ip).getResponse().getRedirectedUrl()).isEqualTo(path.equals("/login")?"/staff":"/checkout");
+        assertThat(attempt(path,name(path),PASSWORD,ip).getResponse().getRedirectedUrl()).isEqualTo(path.equals("/login")?"/staff":"/");
     }
     @ParameterizedTest @ValueSource(strings={"/login","/customer/login"}) @TestCase("TC-SEC-07")
     @DisplayName("Sai năm mươi tài khoản khác nhau: lần 51 từ IP đó bị chặn")
@@ -82,7 +82,7 @@ class LoginProtectionIT extends MySqlIntegrationTestBase {
         for(int i=0;i<5;i++)wrong("/customer/login",email,ip);blocked("/customer/login",email,ip);
         assertThat(attempt("/login",staff,PASSWORD,ip).getResponse().getRedirectedUrl()).isEqualTo("/staff");
         String otherIp=ip+"2";for(int i=0;i<5;i++)wrong("/login",staff,otherIp);blocked("/login",staff,otherIp);
-        assertThat(attempt("/customer/login",email,PASSWORD,otherIp).getResponse().getRedirectedUrl()).isEqualTo("/checkout");
+        assertThat(attempt("/customer/login",email,PASSWORD,otherIp).getResponse().getRedirectedUrl()).isEqualTo("/");
     }
     @ParameterizedTest @ValueSource(strings={"/login","/customer/login"}) @TestCase("TC-SEC-09")
     @DisplayName("Tài khoản không có vẫn bị đếm và phản hồi chặn giống tài khoản có thật")
@@ -98,6 +98,6 @@ class LoginProtectionIT extends MySqlIntegrationTestBase {
         for(int i=0;i<4;i++)wrong(path,name(path),ip);
         assertThat(attempt(path,name(path),PASSWORD,ip).getResponse().getStatus()).isEqualTo(302);
         for(int i=0;i<4;i++)wrong(path,name(path),ip);
-        assertThat(attempt(path,name(path),PASSWORD,ip).getResponse().getRedirectedUrl()).isEqualTo(path.equals("/login")?"/staff":"/checkout");
+        assertThat(attempt(path,name(path),PASSWORD,ip).getResponse().getRedirectedUrl()).isEqualTo(path.equals("/login")?"/staff":"/");
     }
 }

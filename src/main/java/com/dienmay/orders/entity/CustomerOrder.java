@@ -33,6 +33,7 @@ public class CustomerOrder {
     @Column(name="shipping_carrier",length=60) private String shippingCarrier;
     @Column(name="tracking_code",length=60) private String trackingCode;
     @Column(name="shipped_at") private LocalDateTime shippedAt;
+    @Column(name="delivery_employee_id") private Long deliveryEmployeeId;
 
     public Long getId(){return id;}
     public String getCode(){return code;}
@@ -83,4 +84,6 @@ public class CustomerOrder {
     public void setTrackingCode(String value){trackingCode=value;}
     public LocalDateTime getShippedAt(){return shippedAt;}
     public void setShippedAt(LocalDateTime value){shippedAt=value;}
+    public Long getDeliveryEmployeeId(){return deliveryEmployeeId;}
+    public void setDeliveryEmployeeId(Long value){deliveryEmployeeId=value;}
 }

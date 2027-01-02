@@ -34,8 +34,13 @@
                 <div><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span><strong>Giao quà miễn phí</strong><p>Nhận tại cửa hàng hoặc giao tận nơi. Theo dõi hãng vận chuyển và mã vận đơn ngay bên dưới.</p></div>
             </section>
 
+            <section id="voucherWallet" class="points-section">
+                <h2>Ví voucher của tôi</h2><p class="small text-secondary">Mỗi mã dùng 1 lần, chỉ tài khoản này sử dụng được. Mỗi đơn chỉ chọn 1 mã giảm giá.</p>
+                <p th:if="${#lists.isEmpty(ownedVouchers)}" class="points-empty">Chưa có voucher. Đổi điểm lấy voucher 10%, 20% hoặc 30% ở danh mục bên dưới.</p>
+                <article class="reward-order" th:each="voucher : ${ownedVouchers}"><div class="d-flex flex-wrap justify-content-between gap-2"><strong th:text="${'Giảm '+voucher.percent+'%'}"></strong><span class="badge" th:classappend="${voucher.status=='AVAILABLE' ? 'text-bg-success' : 'text-bg-secondary'}" th:text="${voucher.statusLabel()}"></span></div><p class="small mt-2 mb-1" th:text="${voucher.conditions()}"></p><code class="d-block user-select-all" th:text="${voucher.code}"></code><small class="d-block text-secondary mt-2" th:text="${'Hạn dùng: '+#temporals.format(voucher.expiresAt,'dd/MM/yyyy HH:mm')}"></small><a th:if="${voucher.status=='AVAILABLE'}" th:href="@{/cart}" class="btn btn-sm btn-outline-primary mt-2">Mua hàng để sử dụng</a></article>
+            </section>
             <section id="rewardCatalog" class="points-section">
-                <div class="points-section-title"><div><span class="points-eyebrow">NHỎ XINH, THIẾT THỰC</span><h2>Quà cho căn bếp của bạn</h2></div><span class="text-secondary small">Đổi điểm, không bù tiền</span></div>
+                <div class="points-section-title"><div><span class="points-eyebrow">ĐẶC QUYỀN THÀNH VIÊN</span><h2>Đổi quà &amp; voucher giảm giá</h2></div><span class="text-secondary small">Đổi điểm, không bù tiền</span></div>
                 <div class="reward-grid">
                     <article class="reward-card" th:each="reward : ${loyalty.rewards}">
                         <div class="reward-art">
@@ -45,9 +50,10 @@
                         </div>
                         <div class="reward-body">
                             <h3 th:text="${reward.name}"></h3><p th:text="${reward.description}"></p>
-                            <span class="reward-value" th:text="${'Giá trị tham khảo ~' + #numbers.formatDecimal(reward.referenceValue,1,'POINT',0,'COMMA') + 'đ'}"></span>
+                            <strong class="small text-primary" th:if="${reward.isVoucher()}" th:text="${reward.voucher().conditions()}"></strong>
+                            <span th:unless="${reward.isVoucher()}" class="reward-value" th:text="${'Giá trị tham khảo ~' + #numbers.formatDecimal(reward.referenceValue,1,'POINT',0,'COMMA') + 'đ'}"></span>
                             <div class="reward-cost"><span class="material-symbols-outlined" aria-hidden="true">stars</span><strong th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT')}"></strong><span>điểm</span></div>
-                            <a th:if="${reward.stock > 0 and loyalty.balance >= reward.pointsCost}" th:href="@{/account/points/redeem/{id}(id=${reward.id})}" class="btn btn-primary w-100">Đổi quà này</a>
+                            <a th:if="${reward.stock > 0 and loyalty.balance >= reward.pointsCost}" th:href="@{/account/points/redeem/{id}(id=${reward.id})}" class="btn btn-primary w-100" th:text="${reward.isVoucher() ? 'Đổi voucher này' : 'Đổi quà này'}"></a>
                             <button th:unless="${reward.stock > 0 and loyalty.balance >= reward.pointsCost}" type="button" class="btn btn-primary w-100" disabled th:text="${reward.stock < 1 ? 'Tạm hết quà' : 'Chưa đủ điểm'}"></button>
                         </div>
                     </article>

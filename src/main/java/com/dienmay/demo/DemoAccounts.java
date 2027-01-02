@@ -31,6 +31,9 @@ public class DemoAccounts {
     public void ensureAdmin() {
         create("admin", "Quản trị viên", "ADMIN", "Admin@123", branches.findByCode("HQ").orElseThrow());
     }
+    public void ensureDeliveryStaff() {
+        create("giaohang", "Nhân viên giao hàng mẫu", "SHIPPER", "GiaoHang@123", branches.findByCode("HQ").orElseThrow());
+    }
 
     private void create(String username, String name, String role, String password, Branch branch) {
         // Không gán lại quyền hoặc đặt lại mật khẩu của tài khoản đã có.

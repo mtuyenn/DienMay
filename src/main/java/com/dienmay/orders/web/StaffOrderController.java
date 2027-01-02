@@ -35,8 +35,8 @@ public class StaffOrderController {
     }
     @PostMapping("/{id}/transition") public String change(@PathVariable Long id,@ModelAttribute Action action,BindingResult errors,@AuthenticationPrincipal AppUserDetails user,RedirectAttributes flash){
         if(errors.hasErrors())flash.addFlashAttribute("error","Thông tin thao tác hoặc số tiền không hợp lệ.");
-        else if(action.target==OrderStatus.SHIPPING&&(action.shippingCarrier==null||action.shippingCarrier.isBlank()||action.trackingCode==null||action.trackingCode.isBlank()))
-            flash.addFlashAttribute("error","Vui lòng chọn đơn vị vận chuyển và nhập mã vận đơn trước khi bàn giao.");
+        else if(action.target==OrderStatus.SHIPPING)
+            flash.addFlashAttribute("error","Nhân viên giao hàng nhận giao đơn trên trang giao hàng.");
         else try{Long invoice=action.collectedMethod==null&&action.paymentReference==null&&action.shippingCarrier==null&&action.trackingCode==null
                 ?service.change(id,action.version,action.target,action.reason,action.cashReceived,SalesActor.from(user))
                 :service.change(id,action.version,action.target,action.reason,action.cashReceived,action.collectedMethod,action.paymentReference,action.shippingCarrier,action.trackingCode,SalesActor.from(user));

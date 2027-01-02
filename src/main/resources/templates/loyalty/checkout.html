@@ -11,7 +11,7 @@
         <aside th:replace="~{fragments/storefront :: accountSidebar('points')}"></aside>
         <div class="acct-main">
             <section class="points-section">
-                <span class="points-eyebrow text-secondary">CHỈ MỘT BƯỚC NỮA</span><h1 class="h3 fw-bold mb-4">Chọn cách nhận quà</h1>
+                <span class="points-eyebrow text-secondary">CHỈ MỘT BƯỚC NỮA</span><h1 class="h3 fw-bold mb-4" th:text="${reward.isVoucher() ? 'Xác nhận đổi voucher' : 'Chọn cách nhận quà'}"></h1>
                 <div class="reward-checkout-product">
                     <img th:if="${reward.imageUrl != null}" th:src="${reward.imageUrl}" th:alt="${reward.name}" width="200" height="160">
                     <div><h2 class="h5 mb-2" th:text="${reward.name}"></h2><p class="small text-secondary mb-2" th:text="${reward.description}"></p><strong class="text-primary" th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT') + ' điểm'}"></strong><p class="small mb-0 mt-1" th:text="${'Số dư của bạn: ' + #numbers.formatInteger(balance,1,'POINT') + ' điểm'}"></p></div>
@@ -19,6 +19,9 @@
                 <div th:if="${balance < reward.pointsCost or reward.stock < 1}" class="alert alert-warning mt-3" th:text="${reward.stock < 1 ? 'Quà này đã tạm hết. Vui lòng chọn quà khác.' : 'Bạn chưa đủ điểm đổi quà này.'}"></div>
                 <form th:action="@{/account/points/redeem}" method="post" th:object="${deliveryForm}" data-reward-delivery>
                     <input type="hidden" name="rewardId" th:value="${reward.id}"><input type="hidden" name="requestToken" th:value="${reward.requestToken}">
+                    <input type="hidden" name="expectedPointsCost" th:value="${reward.pointsCost}">
+                    <div class="alert alert-info mt-4" th:if="${reward.isVoucher()}"><strong th:text="${reward.voucher().conditions()}"></strong><p class="small mb-0 mt-2">Mã được cấp ngay vào ví voucher sau khi xác nhận. Chỉ bạn sử dụng được, mỗi mã dùng 1 lần và không cộng với mã chương trình khác. Voucher đã cấp không hủy đổi để hoàn điểm.</p><input type="hidden" name="deliveryMethod" value="VOUCHER"></div>
+                    <th:block th:unless="${reward.isVoucher()}">
                     <fieldset class="mt-4"><legend class="h6 fw-bold">Hình thức nhận quà</legend>
                         <label class="reward-delivery-choice"><input type="radio" th:field="*{deliveryMethod}" value="DELIVERY"><span><strong>Giao tận nơi</strong><small>Miễn phí vận chuyển · Theo dõi mã vận đơn</small></span><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span></label>
                         <label class="reward-delivery-choice"><input type="radio" th:field="*{deliveryMethod}" value="PICKUP"><span><strong>Nhận tại cửa hàng</strong><small>Mang mã đổi quà và tài khoản để nhận</small></span><span class="material-symbols-outlined" aria-hidden="true">storefront</span></label>
@@ -29,8 +32,9 @@
                         <div class="col-md-6"><label class="form-label" for="receiverPhone">Số điện thoại</label><input class="form-control" id="receiverPhone" th:field="*{receiverPhone}" type="tel" maxlength="20" required autocomplete="tel"></div>
                         <div class="col-12"><div th:replace="~{fragments/address :: picker('deliveryAddress','reward-address',true)}"></div></div></div>
                     </fieldset>
-                    <div class="reward-checkout-summary mt-4"><div><span>Quà tặng</span><strong th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT') + ' điểm'}"></strong></div><div><span>Phí giao quà</span><strong class="text-success">Miễn phí</strong></div><div><span>Tiền cần thanh toán</span><strong>0đ</strong></div></div>
-                    <p class="small text-secondary mt-3">Điểm được trừ khi xác nhận đổi thành công. Có thể hủy và hoàn điểm trước khi quà được giao tại cửa hàng hoặc bàn giao cho vận chuyển.</p>
+                    </th:block>
+                    <div class="reward-checkout-summary mt-4"><div><span>Điểm cần đổi</span><strong th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT') + ' điểm'}"></strong></div><div th:unless="${reward.isVoucher()}"><span>Phí giao quà</span><strong class="text-success">Miễn phí</strong></div><div><span>Tiền cần thanh toán</span><strong>0đ</strong></div></div>
+                    <p th:unless="${reward.isVoucher()}" class="small text-secondary mt-3">Điểm được trừ khi xác nhận đổi thành công. Có thể hủy và hoàn điểm trước khi quà được giao tại cửa hàng hoặc bàn giao cho vận chuyển.</p>
                     <button class="btn btn-primary w-100 py-3" type="submit" th:disabled="${balance < reward.pointsCost or reward.stock < 1}" th:text="${'Xác nhận đổi ' + #numbers.formatInteger(reward.pointsCost,1,'POINT') + ' điểm'}"></button>
                 </form>
             </section>

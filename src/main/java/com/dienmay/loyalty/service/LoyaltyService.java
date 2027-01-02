@@ -24,8 +24,11 @@ public class LoyaltyService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final SalesAccess access;
+    private OwnedVoucherService owned;
 
     public LoyaltyService(JdbcTemplate jdbc,Clock clock,SalesAccess access){this.jdbc=jdbc;this.clock=clock;this.access=access;}
+    @org.springframework.beans.factory.annotation.Autowired
+    public LoyaltyService(JdbcTemplate jdbc,Clock clock,SalesAccess access,OwnedVoucherService owned){this(jdbc,clock,access);this.owned=owned;}
 
     public static long pointsFor(BigDecimal amount){
         if(amount==null||amount.signum()<0)throw new IllegalArgumentException("Số tiền tích điểm không hợp lệ.");
@@ -55,6 +58,7 @@ public class LoyaltyService {
     }
 
     public List<Reward> rewardsForAdmin(SalesActor actor){access.requireAdmin(actor);return rewards(true);}
+    public List<OwnedVoucherService.Owned> wallet(long customerId){return owned==null?List.of():owned.wallet(customerId,null);}
     public List<Redemption> redemptionsForAdmin(SalesActor actor){
         access.requireAdmin(actor);
         return jdbc.query(REDEMPTIONS+" ORDER BY r.id DESC LIMIT 100",REDEMPTION);
@@ -95,11 +99,11 @@ public class LoyaltyService {
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public long redeem(long customerId,long rewardId,String token,RewardDeliveryForm form){
         validateToken(token);
-        Delivery delivery=validateDelivery(form);
         if(!lockCustomer(customerId))throw new BusinessException("Tài khoản không còn hoạt động.");
         var existing=jdbc.query(REDEMPTIONS+" WHERE r.customer_id=? AND r.request_token=?",REDEMPTION,customerId,token);
         if(!existing.isEmpty()){
             var previous=existing.getFirst();
+            Delivery delivery="VOUCHER".equals(previous.deliveryMethod())?new Delivery("VOUCHER",null,null,null):validateDelivery(form);
             if(previous.rewardId()!=rewardId||!Objects.equals(previous.deliveryMethod(),delivery.method())
                     ||!Objects.equals(previous.receiverName(),delivery.name())||!Objects.equals(previous.receiverPhone(),delivery.phone())
                     ||!Objects.equals(previous.deliveryAddress(),delivery.address()))throw new BusinessException("Yêu cầu đổi quà không khớp. Vui lòng tải lại trang để đổi lượt mới.");
@@ -108,12 +112,22 @@ public class LoyaltyService {
         var rows=jdbc.query("SELECT * FROM loyalty_reward WHERE id=? FOR UPDATE",REWARD,rewardId);
         if(rows.isEmpty())throw new ResourceNotFoundException("Không tìm thấy quà tặng.");
         Reward reward=rows.getFirst();
+        Delivery delivery=reward.isVoucher()?new Delivery("VOUCHER",null,null,null):validateDelivery(form);
+        if(form==null)throw new BusinessException("Thiếu thông tin xác nhận đổi quà.");
         if(!reward.active()||reward.stock()<1)throw new BusinessException("Quà này đã hết, vui lòng chọn quà khác.");
+        if(form.getExpectedPointsCost()!=null&&form.getExpectedPointsCost()!=reward.pointsCost())
+            throw new BusinessException("Điểm đổi quà đã thay đổi. Vui lòng kiểm tra mức điểm mới và xác nhận lại.");
         if(balance(customerId)<reward.pointsCost())throw new BusinessException("Bạn chưa đủ điểm để đổi quà này.");
-        jdbc.update("INSERT INTO loyalty_redemption(customer_id,reward_id,request_token,reward_name,points_cost,status,created_at,delivery_method,receiver_name,receiver_phone,delivery_address,shipping_fee) VALUES (?,?,?,?,?,'PENDING',?,?,?,?,?,0)",
-                customerId,rewardId,token,reward.name(),reward.pointsCost(),now(),delivery.method(),delivery.name(),delivery.phone(),delivery.address());
+        jdbc.update("INSERT INTO loyalty_redemption(customer_id,reward_id,request_token,reward_name,points_cost,status,created_at,delivery_method,receiver_name,receiver_phone,delivery_address,shipping_fee) VALUES (?,?,?,?,?,?,?,?,?,?,?,0)",
+                customerId,rewardId,token,reward.name(),reward.pointsCost(),reward.isVoucher()?"FULFILLED":"PENDING",now(),delivery.method(),delivery.name(),delivery.phone(),delivery.address());
         long id=jdbc.queryForObject("SELECT id FROM loyalty_redemption WHERE customer_id=? AND request_token=?",Long.class,customerId,token);
         jdbc.update("UPDATE loyalty_reward SET stock=stock-1 WHERE id=?",rewardId);
+        if(reward.isVoucher()){
+            var offer=reward.voucher();var created=LocalDateTime.now(clock);
+            jdbc.update("INSERT INTO loyalty_voucher(code,customer_id,redemption_id,discount_percent,min_order_amount,max_discount_amount,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?)",
+                    "LP-"+UUID.randomUUID().toString().replace("-","").toUpperCase(Locale.ROOT),customerId,id,offer.percent(),offer.minOrder(),offer.maxDiscount(),created,created.plusDays(offer.validDays()));
+            form.setDeliveryMethod("VOUCHER");
+        }
         addEntry(customerId,null,"REDEEM",id,-reward.pointsCost(),"Đổi quà: "+reward.name());
         return id;
     }
@@ -226,7 +240,8 @@ public class LoyaltyService {
         return jdbc.query("SELECT * FROM loyalty_reward"+(includeInactive?"":" WHERE active=true")+" ORDER BY points_cost,id",REWARD);
     }
     private static final RowMapper<Reward> REWARD=(rs,n)->new Reward(rs.getLong("id"),rs.getString("name"),rs.getString("description"),
-            rs.getString("icon"),rs.getLong("points_cost"),rs.getBigDecimal("reference_value"),rs.getInt("stock"),rs.getBoolean("active"),UUID.randomUUID().toString(),rs.getString("image_url"));
+            rs.getString("icon"),rs.getLong("points_cost"),rs.getBigDecimal("reference_value"),rs.getInt("stock"),rs.getBoolean("active"),UUID.randomUUID().toString(),rs.getString("image_url"),
+            "VOUCHER".equals(rs.getString("reward_type"))?new VoucherOffer(rs.getInt("voucher_percent"),rs.getBigDecimal("voucher_min_order"),rs.getBigDecimal("reference_value"),rs.getInt("voucher_valid_days")):null);
     private static final String REDEMPTIONS="SELECT r.*,c.full_name,c.phone FROM loyalty_redemption r JOIN customer c ON c.id=r.customer_id";
     private static final RowMapper<Redemption> REDEMPTION=(rs,n)->new Redemption(rs.getLong("id"),rs.getLong("customer_id"),rs.getString("full_name"),
             rs.getString("phone"),rs.getLong("reward_id"),rs.getString("reward_name"),rs.getLong("points_cost"),rs.getString("status"),rs.getTimestamp("created_at").toLocalDateTime(),

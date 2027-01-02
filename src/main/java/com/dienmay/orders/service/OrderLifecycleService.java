@@ -30,6 +30,8 @@ public class OrderLifecycleService {
     private final OrderQueryService views;
     private final OrderProperties properties;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.dienmay.loyalty.service.OwnedVoucherService ownedVouchers;
 
     public OrderLifecycleService(OrderRepository orders, OrderItemRepository items, OrderItemSerialRepository links,
                                  OrderStatusHistoryRepository history, OrderPaymentRepository payments,
@@ -168,6 +170,7 @@ public class OrderLifecycleService {
                     payment.setRefundStatus("SIMULATED_REFUNDED");
                 });
         order.setCancelledReason(reason);
+        if(ownedVouchers!=null)ownedVouchers.releaseOrder(order.getId());
         order.setExpiresAt(null);
         transition(order, target, actorType, actorId, reason, now);
         return true;

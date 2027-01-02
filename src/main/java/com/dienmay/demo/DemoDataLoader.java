@@ -51,6 +51,7 @@ public class DemoDataLoader implements CommandLineRunner {
                     journal.complete();
                     log.info("Đã nạp danh mục và tồn kho ban đầu.");
                 }
+                bootstrap.ensureDeliveryStaff(); // Chạy cả với DB demo đã nạp từ phiên bản trước; không reset tài khoản.
                 if (demoPromotions != null) {
                     long promoCount = journal.once("demo-promotions-v1", demoPromotions::seedDefaults);
                     if (promoCount > 0) {
