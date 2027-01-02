@@ -17,7 +17,7 @@ public class LoyaltyController {
     public LoyaltyController(LoyaltyService loyalty){this.loyalty=loyalty;}
     @GetMapping
     public String account(@AuthenticationPrincipal CustomerUserDetails user,Model model){
-        model.addAttribute("loyalty",loyalty.account(user.getCustomerId()));return "loyalty/account";
+        model.addAttribute("loyalty",loyalty.account(user.getCustomerId()));model.addAttribute("ownedVouchers",loyalty.wallet(user.getCustomerId()));return "loyalty/account";
     }
     @GetMapping("/redeem/{rewardId}")
     public String checkout(@AuthenticationPrincipal CustomerUserDetails user,@PathVariable long rewardId,Model model){
@@ -29,7 +29,7 @@ public class LoyaltyController {
     @PostMapping("/redeem")
     public String redeem(@AuthenticationPrincipal CustomerUserDetails user,@RequestParam long rewardId,
                          @RequestParam String requestToken,@ModelAttribute("deliveryForm") RewardDeliveryForm form,RedirectAttributes flash){
-        try{long id=loyalty.redeem(user.getCustomerId(),rewardId,requestToken,form);flash.addFlashAttribute("success","Đã đổi quà #"+id+". "+("DELIVERY".equals(form.getDeliveryMethod())?"Quà sẽ được giao miễn phí đến địa chỉ bạn đã đăng ký.":"Vui lòng nhận quà tại cửa hàng."));}
+        try{long id=loyalty.redeem(user.getCustomerId(),rewardId,requestToken,form);flash.addFlashAttribute("success","Đã đổi quà #"+id+". "+("VOUCHER".equals(form.getDeliveryMethod())?"Voucher đã vào ví của bạn. Chọn mã ở bước thanh toán.":("DELIVERY".equals(form.getDeliveryMethod())?"Quà sẽ được giao miễn phí đến địa chỉ bạn đã đăng ký.":"Vui lòng nhận quà tại cửa hàng.")));}
         catch(BusinessException error){flash.addFlashAttribute("error",error.getMessage());flash.addFlashAttribute("deliveryForm",form);return "redirect:/account/points/redeem/"+rewardId;}
         return "redirect:/account/points";
     }

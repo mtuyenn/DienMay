@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class DemoAccountsTest {
-    @Test void demoHasOnlyAdminInternalRoleAndPreservesPasswords() {
+    @Test void demoCreatesAdminAndDeliveryStaffWithoutResettingExistingPasswords() {
         var employees = mock(EmployeeRepository.class);
         var roles = mock(RoleRepository.class);
         var branches = mock(BranchRepository.class);
@@ -35,5 +35,13 @@ class DemoAccountsTest {
         when(employees.findWithRoleAndBranchByUsername("admin")).thenReturn(Optional.of(admin));
         accounts.ensureAdmin();
         verify(employees, times(1)).saveAndFlush(any());
+        accounts.ensureDeliveryStaff();
+        verify(employees,times(2)).saveAndFlush(records.capture());
+        var shipper=records.getValue();
+        assertThat(shipper.getUsername()).isEqualTo("giaohang");
+        assertThat(shipper.getRole().getCode()).isEqualTo("SHIPPER");
+        assertThat(passwords.matches("GiaoHang@123",shipper.getPasswordHash())).isTrue();
+        when(employees.findWithRoleAndBranchByUsername("giaohang")).thenReturn(Optional.of(shipper));
+        accounts.ensureDeliveryStaff();verify(employees,times(2)).saveAndFlush(any());
     }
 }

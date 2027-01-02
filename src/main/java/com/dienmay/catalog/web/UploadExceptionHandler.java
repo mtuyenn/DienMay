@@ -28,6 +28,10 @@ public class UploadExceptionHandler {
             return "redirect:/inventory/receipts/" + receiptId;
         }
         flash.addFlashAttribute("error", "Ảnh tối đa 2MB. Vui lòng mở lại form và chọn ảnh nhỏ hơn.");
+        if (uri.startsWith("/admin/rewards")) {
+            Matcher reward=Pattern.compile("^/admin/rewards/catalog/([0-9]+)/?$").matcher(uri);
+            return reward.matches()?"redirect:/admin/rewards/catalog/"+reward.group(1)+"/edit":"redirect:/admin/rewards/new";
+        }
         if (uri.startsWith("/admin/catalog/categories")) {
             return "redirect:/admin/catalog/categories";
         }

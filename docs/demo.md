@@ -13,13 +13,16 @@ Mẫu demo mặc định mô phỏng thanh toán khi đặt hàng. Có thể chu
 
 Nhân viên đăng nhập `/login`. Khách đăng nhập `/customer/login`.
 
+Khách đăng nhập bình thường được đưa về trang chủ, kể cả khi giỏ đang có hàng. Nếu khách đang vào thanh toán/Mua ngay hoặc một trang tài khoản yêu cầu đăng nhập, hệ thống quay lại đúng trang đã lưu sau khi xác thực; giỏ và lựa chọn Mua ngay được giữ.
+
 | Tài khoản | Vai trò | Mật khẩu demo |
 |---|---|---|
 | admin | ADMIN (quản trị toàn hệ thống: sản phẩm, kho, đơn hàng, vận chuyển, hóa đơn, trả hàng, bảo hành, trả góp, khuyến mãi, doanh thu) | Admin@123 |
+| giaohang | SHIPPER (nhận đơn đã xác nhận, giao hàng và xác nhận thu COD/hoàn tất) | GiaoHang@123 |
 | khach1@dienmay.example.test đến khach5@dienmay.example.test | CUSTOMER (khách mua hàng trực tuyến) | Customer@123 |
 
 
-Mở [đăng nhập quản trị](http://127.0.0.1:8081/login) hoặc [đăng nhập khách](http://127.0.0.1:8081/customer/login). Tài khoản `admin` xử lý toàn bộ nghiệp vụ quản trị.
+Mở [đăng nhập nhân viên](http://127.0.0.1:8081/login) hoặc [đăng nhập khách](http://127.0.0.1:8081/customer/login). Admin xác nhận đơn; tài khoản `giaohang` được chuyển đến [trang giao hàng](http://127.0.0.1:8081/delivery) để nhận và hoàn tất đơn giao tận nơi. Xem [quy trình giao hàng](delivery.md).
 
 Để trình diễn trả góp, đăng nhập `admin` lập hồ sơ trả góp tại `/pos/installments`, duyệt và ghi nhận thu từng kỳ. Dùng thông tin khách giả. Lịch thu và đơn mua trả thẳng là hai hồ sơ độc lập.
 

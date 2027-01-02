@@ -206,39 +206,14 @@
                             </button>
                         </form>
 
-                        <!-- CONFIRMED -> SHIPPING -->
-                        <form class="p-3 rounded-3 border" style="background: var(--color-surface-low);"
-                              th:if="${s=='CONFIRMED'}" th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
-                            <input type="hidden" name="version" th:value="${screen.version}">
-                            <input type="hidden" name="target" value="SHIPPING">
-                            <label for="shippingCarrier" class="erp-m-label">Đơn vị vận chuyển <span class="text-danger">*</span></label>
-                            <select id="shippingCarrier" name="shippingCarrier" class="form-select erp-m-select bg-white mb-2" required>
-                                <option value="">-- Chọn đơn vị vận chuyển --</option>
-                                <option value="Giao lắp Thế Giới Điện Máy">Giao lắp Thế Giới Điện Máy</option>
-                                <option value="Giao Hàng Nhanh (GHN)">Giao Hàng Nhanh (GHN)</option>
-                                <option value="Giao Hàng Tiết Kiệm (GHTK)">Giao Hàng Tiết Kiệm (GHTK)</option>
-                                <option value="Viettel Post">Viettel Post</option>
-                                <option value="J&amp;T Express">J&amp;T Express</option>
-                            </select>
-                            <label for="trackingCode" class="erp-m-label">Mã vận đơn <span class="text-danger">*</span></label>
-                            <div class="input-group mb-2">
-                                <input id="trackingCode" name="trackingCode" type="text" maxlength="60"
-                                       class="form-control erp-m-input bg-white font-monospace" required
-                                       placeholder="VD: GHN2027010188">
-                                <button type="button" class="btn btn-outline-secondary btn-sm" id="genTrackingBtn">Tạo mã</button>
-                            </div>
-                            <label for="shipNote" class="erp-m-label">Ghi chú bàn giao (tùy chọn)</label>
-                            <input id="shipNote" name="reason" type="text" maxlength="150" class="form-control erp-m-input bg-white mb-3"
-                                   placeholder="VD: Đã đóng gói nguyên seal kèm phiếu giao hàng">
-                            <button type="submit" class="erp-m-btn-primary w-100 justify-content-center py-2">
-                                <span class="material-symbols-outlined" style="font-size:18px">local_shipping</span>
-                                <span>Xuất kho &amp; Bàn giao vận chuyển</span>
-                            </button>
-                        </form>
+                        <div class="alert alert-info mb-0" th:if="${s=='CONFIRMED'||s=='SHIPPING'}">
+                            <strong>Nhân viên giao hàng xử lý giao nhận.</strong>
+                            <p class="small mb-0 mt-2" th:text="${s=='CONFIRMED' ? 'Đơn đã xuất hiện trong danh sách chờ nhận giao. Nhân viên sẽ nhận đơn và cập nhật khi giao xong.' : 'Nhân viên giao hàng sẽ xác nhận giao thành công và thu COD nếu có. Theo dõi kết quả trong dòng thời gian.'}"></p>
+                        </div>
 
                         <!-- SHIPPING / READY_FOR_PICKUP -> COMPLETED -->
                         <form class="p-3 rounded-3 border" style="background: var(--color-surface-low);"
-                              th:if="${s=='SHIPPING'||s=='READY_FOR_PICKUP'}"
+                              th:if="${s=='READY_FOR_PICKUP'}"
                               th:action="@{/staff/orders/{id}/transition(id=${o.id})}" method="post" data-lock-submit>
                             <input type="hidden" name="version" th:value="${screen.version}">
                             <input type="hidden" name="target" value="COMPLETED">
@@ -260,7 +235,7 @@
                                 </div>
                             </th:block>
                             <p th:if="${o.paymentMethod.name()=='ONLINE'}" class="small text-success fw-semibold mb-3">
-                                Đơn đã thanh toán online. Khách hàng có thể tự bấm "Đã nhận được hàng" ở trang đơn của khách, hoặc Quản trị viên xác nhận giao thành công tại đây.
+                                Đơn đã thanh toán online; không thu thêm tiền khi bàn giao tại cửa hàng.
                             </p>
                             <button type="submit" class="btn btn-success w-100 fw-bold"
                                     th:text="${o.paymentMethod.name()=='ONLINE' ? 'Xác nhận giao thành công &amp; xuất hóa đơn' : 'Xác nhận đã giao &amp; thu tiền COD'}"></button>
@@ -289,18 +264,6 @@
 <script th:src="@{/js/orders.js}" defer></script>
 <script>
     (function () {
-        var genBtn = document.getElementById('genTrackingBtn');
-        var carrierEl = document.getElementById('shippingCarrier');
-        var trackEl = document.getElementById('trackingCode');
-        if (genBtn && trackEl) {
-            genBtn.addEventListener('click', function () {
-                var c = (carrierEl && carrierEl.value) || '';
-                var prefix = c.indexOf('GHN') >= 0 ? 'GHN' : c.indexOf('GHTK') >= 0 ? 'GHTK' : c.indexOf('Viettel') >= 0 ? 'VTP' : c.indexOf('J&T') >= 0 ? 'JT' : 'NN';
-                var rand = Math.floor(10000000 + Math.random() * 90000000);
-                trackEl.value = prefix + rand;
-                trackEl.focus();
-            });
-        }
         var methodEl = document.getElementById('collectedMethod');
         var cashGroup = document.getElementById('staffOrderCashGroup');
         var cashInput = document.getElementById('cashReceived');

@@ -46,11 +46,11 @@ class StaffOrderWebTest extends com.dienmay.support.ActiveEmployeeWebFixture {
             .andExpect(flash().attributeExists("error"));
         verifyNoInteractions(service);
     }
-    @Test void transition_shippingWithCarrierAndTracking_passesTrackingToService()throws Exception{
+    @Test void transition_adminCannotStartShippingEvenWithCarrierAndTracking()throws Exception{
         mvc.perform(post("/staff/orders/1/transition").session(staff("ADMIN")).with(csrf()).param("version","1").param("target","SHIPPING").param("shippingCarrier","Giao Hàng Nhanh (GHN)").param("trackingCode","GHN12345678"))
             .andExpect(redirectedUrl("/staff/orders/1"))
-            .andExpect(flash().attributeExists("success"));
-        verify(service).change(eq(1L),eq(1L),eq(OrderStatus.SHIPPING),isNull(),isNull(),isNull(),isNull(),eq("Giao Hàng Nhanh (GHN)"),eq("GHN12345678"),any());
+            .andExpect(flash().attributeExists("error"));
+        verifyNoInteractions(service);
     }
     @Test void detail_adminShippingCod_showsShippingInfoAndCompleteCodForm()throws Exception{
         var order=new OrderView(1L,"DH-TEST",OrderStatus.SHIPPING,"HQ",DeliveryType.DELIVERY,OrderPaymentMethod.COD,"Khách","0901234567","123 HN",null,null,new BigDecimal("100"),BigDecimal.ZERO,new BigDecimal("100"),null,LocalDateTime.now(),null,null,BigDecimal.ZERO,"Giao Hàng Nhanh (GHN)","GHN99887766",LocalDateTime.now(),List.of(),List.of());
@@ -58,7 +58,8 @@ class StaffOrderWebTest extends com.dienmay.support.ActiveEmployeeWebFixture {
         mvc.perform(get("/staff/orders/1").session(staff("ADMIN"))).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("SERIAL-QA")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("GHN99887766")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Xác nhận đã giao")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Nhân viên giao hàng xử lý giao nhận")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("name=\"target\" value=\"COMPLETED\""))))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Hủy đơn và nhả hàng")));
     }
     @org.junit.jupiter.params.ParameterizedTest

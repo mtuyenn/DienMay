@@ -29,7 +29,7 @@ public class MarketingBlogService {
                     List.of(
                             "Nhằm tri ân khách hàng mua sắm trực tuyến, Thế Giới Điện Máy triển khai chương trình Siêu Sale Đồ Gia Dụng với mức giảm sâu đến 50% trên giá niêm yết. Tất cả sản phẩm tham gia đều là hàng chính hãng mới 100%, nguyên seal và được kích hoạt bảo hành điện tử tự động theo mã Serial ngay khi bàn giao.",
                             "Điểm nổi bật của đợt ưu đãi lần này là mức giá chạm sàn dành riêng cho khách đặt hàng online: từ bếp điện từ đôi tiết kiệm điện, máy hút bụi cầm tay lực hút mạnh cho đến bộ phụ kiện tiện ích gia đình. Số lượng suất khuyến mãi được cập nhật theo thời gian thực để khách hàng dễ dàng theo dõi và giữ suất nhanh chóng.",
-                            "Ngoài mức giảm trực tiếp trên từng sản phẩm, khách hàng có thể cộng dồn mã giảm giá GIADUNG50 tại bước đặt hàng và thanh toán linh hoạt bằng tiền mặt COD hoặc chuyển khoản qua cổng VNPAY bảo mật."
+                            "Sau mức giảm trực tiếp trên sản phẩm, khách chọn một mã giảm giá phù hợp tại bước đặt hàng. Mỗi đơn chỉ dùng một mã, không cộng nhiều mã chương trình và mã đổi điểm."
                     ),
                     "GIADUNG50",
                     "Giảm thêm 10% (tối đa 300.000đ) cho đơn hàng từ 1.000.000đ",
@@ -64,7 +64,7 @@ public class MarketingBlogService {
             new BlogPostView(
                     "san-voucher-va-thanh-toan-vnpay-nhanh-chong",
                     "ƯU ĐÃI & VOUCHER",
-                    "Bí kíp săn mã Voucher cộng dồn & thanh toán trực tuyến an toàn qua VNPAY",
+                    "Chọn một mã Voucher phù hợp & thanh toán trực tuyến qua VNPAY",
                     "Hướng dẫn chi tiết cách áp dụng mã giảm giá TGDM500K, GIADUNG50 và theo dõi lộ trình giao hàng cũng như bảo hành điện tử Serial/IMEI.",
                     "01/01/2027",
                     "3 phút đọc",

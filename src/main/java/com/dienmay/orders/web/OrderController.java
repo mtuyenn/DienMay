@@ -195,6 +195,7 @@ import java.util.*;
         model.addAttribute("isGuest", false);
         model.addAttribute("cart", cartView);
         model.addAttribute("branches", pages.branches(items));
+        model.addAttribute("ownedVouchers",vouchers.wallet(user.getCustomerId(),cartView.total()));
         addPaymentOptions(model);
     }
 
@@ -240,7 +241,7 @@ import java.util.*;
         if(placeToken!=null&&draft==null)throw new ResourceNotFoundException("Trang đặt hàng đã hết hạn. Vui lòng mở lại.");
         var state=draft==null?CartController.state(session):com.dienmay.storefront.cart.CartState.fromSnapshot(draft.items(),draft.colors());
         var cartView = carts.view(state);
-        return vouchers.preview(code, cartView.total());
+        return vouchers.preview(code, cartView.total(),user.getCustomerId());
     }
 
     @GetMapping({"/account/orders", "/orders"})

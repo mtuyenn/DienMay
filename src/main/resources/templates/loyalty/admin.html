@@ -5,16 +5,18 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="container py-4 pb-5 erp-m-page">
     <div th:replace="~{fragments/layout :: messages}"></div>
-    <h1>Đổi quà thành viên</h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"><h1 class="mb-0">Đổi quà thành viên</h1><a class="btn btn-primary" th:href="@{/admin/rewards/new}">+ Thêm quà tặng</a></div>
     <p class="text-secondary">Quà có thể nhận tại cửa hàng hoặc giao tận nơi miễn phí. Nhập đơn vị vận chuyển và mã vận đơn trước khi giao quà tận nơi; chỉ hủy và hoàn điểm khi chưa bàn giao quà.</p>
     <section class="card p-3 mb-4">
         <h2 class="h5">Tồn quà tặng</h2>
         <div class="table-responsive"><table class="table align-middle">
-            <thead><tr><th>Quà</th><th>Điểm đổi</th><th>Còn lại</th><th>Bổ sung quà</th></tr></thead>
+            <thead><tr><th>Quà</th><th>Điểm đổi</th><th>Còn lại</th><th>Hiển thị</th><th>Bổ sung quà</th><th>Quản lý</th></tr></thead>
             <tbody><tr th:each="reward : ${rewards}">
-                <td><div class="d-flex gap-3 align-items-center"><img th:if="${reward.imageUrl != null}" th:src="${reward.imageUrl}" th:alt="${reward.name}" width="56" height="56" loading="lazy" style="object-fit:contain"><strong th:text="${reward.name}"></strong></div></td>
+                <td><div class="d-flex gap-3 align-items-center"><img th:if="${reward.imageUrl != null}" th:src="${reward.imageUrl}" th:alt="${reward.name}" width="56" height="56" loading="lazy" style="object-fit:contain"><div><strong th:text="${reward.name}"></strong><small th:if="${reward.isVoucher()}" class="d-block text-primary" th:text="${reward.voucher().conditions()}"></small></div></div></td>
                 <td th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT')}"></td><td th:text="${reward.stock}"></td>
+                <td><span class="badge" th:classappend="${reward.active ? 'text-bg-success' : 'text-bg-secondary'}" th:text="${reward.active ? 'Đang hiện' : 'Đã ẩn'}"></span></td>
                 <td><form th:action="@{/admin/rewards/stock/{id}(id=${reward.id})}" method="post" class="d-flex gap-2"><input type="number" name="quantity" min="1" max="1000" value="1" required class="form-control form-control-sm" style="max-width:100px" th:aria-label="${'Số quà bổ sung: ' + reward.name}"><button type="submit" class="btn btn-sm btn-outline-primary">Bổ sung</button></form></td>
+                <td><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" th:href="@{/admin/rewards/catalog/{id}/edit(id=${reward.id})}">Sửa</a><form th:action="@{/admin/rewards/catalog/{id}/visibility(id=${reward.id})}" method="post"><input type="hidden" name="active" th:value="${!reward.active}"><button class="btn btn-sm btn-outline-secondary" th:text="${reward.active ? 'Ẩn quà' : 'Hiện quà'}"></button></form></div></td>
             </tr></tbody>
         </table></div>
     </section>

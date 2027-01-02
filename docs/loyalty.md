@@ -17,6 +17,8 @@ Lựa chọn được giữ qua bước đăng nhập/đăng ký. Mỗi tab mua 
 
 ## Danh mục quà
 
+Ngoài vật phẩm, có [voucher giảm 10%, 20%, 30% đổi bằng điểm](loyalty-vouchers.md), cấp ngay vào ví cá nhân với đơn tối thiểu, giảm tối đa và hạn dùng rõ ràng. Mỗi đơn chỉ dùng một mã chương trình hoặc một voucher cá nhân.
+
 | Điểm | Quà | Giá trị tham khảo của quà mẫu |
 |---|---|---|
 | 1.000 | Bộ 3 thìa gỗ nhà bếp | 25.000đ |
@@ -33,7 +35,7 @@ Lựa chọn được giữ qua bước đăng nhập/đăng ký. Mỗi tab mua 
 | 6.500 | Chảo chống dính mini | 160.000đ |
 | 10.000 | Bình siêu tốc khoảng 1,5 lít | 250.000đ |
 
-Danh mục có 13 món, dùng [ảnh chụp sản phẩm thật lưu tại project](reward-image-sources.md). Giá trị quà là dữ liệu minh họa của cửa hàng, không phải báo giá thị trường. Không quy đổi điểm thành tiền mặt. Tồn quà quản lý riêng với hàng bán.
+Danh mục mẫu ban đầu có 13 món, dùng [ảnh chụp sản phẩm thật lưu tại project](reward-image-sources.md). Admin có thể thêm quà và tải ảnh riêng bằng giao diện. Giá trị quà mẫu là dữ liệu minh họa của cửa hàng, không phải báo giá thị trường. Không quy đổi điểm thành tiền mặt. Tồn quà quản lý riêng với hàng bán.
 
 ## Khách sử dụng
 
@@ -51,6 +53,11 @@ Trang hiển thị 50 giao dịch điểm và 50 lượt đổi gần nhất. G�
 
 Đăng nhập `ADMIN`, mở **Đổi quà thành viên** tại `/admin/rewards`:
 
+- Bấm **Thêm quà tặng** và chọn vật phẩm hoặc voucher. Vật phẩm nhập tên, mô tả, điểm đổi, giá trị tham khảo, số lượng và ảnh; dùng đồ gia dụng bếp giá trị tối đa 250.000đ. Voucher nhập thêm %/đơn tối thiểu/hạn dùng, dùng ô giá trị làm mức giảm tối đa và không bắt buộc ảnh. Xem [giới hạn voucher](loyalty-vouchers.md).
+- Ảnh JPG/PNG/WEBP tối đa 2MB, kiểm tra loại và nội dung ảnh tại máy chủ. Ảnh mới lưu tại `/uploads/` trên volume Docker; không mất khi build lại ứng dụng. Nếu lưu database thất bại, ảnh vừa tải được dọn sau rollback.
+- Bấm **Sửa** để đổi thông tin, điểm và ảnh. Không chọn ảnh mới thì giữ ảnh hiện có. Tồn kho không bị ghi đè từ form sửa; dùng **Bổ sung** để tăng số lượng.
+- Bấm **Ẩn quà / Hiện quà** để ngừng/mở nhận lượt đổi mới. Không xóa cứng quà đã có lịch sử. Lượt đổi đã tạo vẫn giữ tên và số điểm tại lúc đổi; hủy vẫn hoàn đúng số điểm đó và được xử lý/giao như trước.
+- Nếu admin đổi mức điểm khi khách đang mở trang xác nhận, yêu cầu cũ không bị trừ theo mức mới ngay: khách cần xem mức mới và xác nhận lại.
 - Xem tồn quà và bổ sung số lượng.
 - Xem 100 lượt đổi gần nhất.
 - Với giao tận nơi: nhập **Đơn vị vận chuyển** và **Mã vận đơn**, bấm **Bàn giao vận chuyển**. Thông tin vận chuyển do quản trị nhập thủ công; chưa gọi API hãng vận chuyển.
@@ -60,6 +67,8 @@ Trang hiển thị 50 giao dịch điểm và 50 lượt đổi gần nhất. G�
 ## Cập nhật database
 
 Flyway chạy `V2__loyalty_rewards.sql` để tạo bảng điểm/quà và `V3__reward_photos_and_delivery.sql` để bổ sung ảnh, tám món quà mới, địa chỉ giao, vận đơn và trạng thái vận chuyển. Lượt đổi cũ mặc định nhận tại cửa hàng. Giữ nguyên điểm, lượt đổi và dữ liệu hiện có.
+
+Chức năng quản lý danh mục dùng các cột có sẵn nên không cần migration bổ sung. Mỗi yêu cầu thêm có mã riêng để chặn tạo trùng khi gửi lại; sửa/ẩn và lượt đổi đều khóa dòng quà để không làm sai tồn. Ảnh cũ sau khi thay được giữ để tránh làm hỏng liên kết đang dùng.
 
 Khởi chạy bản cập nhật bằng:
 

@@ -29,12 +29,16 @@ public class VoucherService {
     private final VoucherRepository vouchers;
     private final EmployeeRepository employees;
     private final Clock clock;
+    private com.dienmay.loyalty.service.OwnedVoucherService owned;
 
     public VoucherService(VoucherRepository vouchers, EmployeeRepository employees, ObjectProvider<Clock> clockProvider) {
         this.vouchers = vouchers;
         this.employees = employees;
         this.clock = clockProvider.getIfAvailable(Clock::systemDefaultZone);
     }
+    @org.springframework.beans.factory.annotation.Autowired
+    public VoucherService(VoucherRepository vouchers,EmployeeRepository employees,ObjectProvider<Clock> clocks,
+            com.dienmay.loyalty.service.OwnedVoucherService owned){this(vouchers,employees,clocks);this.owned=owned;}
 
     public List<VoucherView> list(ApprovalStatus status) {
         LocalDateTime now = LocalDateTime.now(clock);
@@ -50,6 +54,7 @@ public class VoucherService {
         if (code == null || !code.matches("[A-Z0-9_-]{4,40}")) {
             throw new BusinessException("Mã voucher cần 4–40 ký tự chữ in hoa, số, gạch dưới hoặc gạch ngang.");
         }
+        if(com.dienmay.loyalty.service.OwnedVoucherService.personal(code))throw new BusinessException("Tiền tố LP- dành cho voucher đổi điểm cá nhân.");
         if (vouchers.existsByCode(code)) {
             throw new BusinessException("Mã voucher " + code + " đã tồn tại.");
         }
@@ -145,6 +150,8 @@ public class VoucherService {
 
     public VoucherPreview preview(String rawCode, BigDecimal subtotal) {
         String code = normalizeCode(rawCode);
+        if(code!=null&&(!code.matches("[A-Z0-9_-]{4,40}")||com.dienmay.loyalty.service.OwnedVoucherService.personal(code)))
+            return new VoucherPreview(false,code,BigDecimal.ZERO,subtotal==null?BigDecimal.ZERO:subtotal,"Mỗi đơn chỉ dùng 1 mã. Voucher cá nhân cần đúng tài khoản sở hữu.");
         if (code == null) {
             return new VoucherPreview(false, "", BigDecimal.ZERO, subtotal == null ? BigDecimal.ZERO : subtotal, "Vui lòng nhập mã giảm giá.");
         }
@@ -167,6 +174,7 @@ public class VoucherService {
     @Transactional
     public BigDecimal redeemForOrder(String rawCode, BigDecimal subtotal) {
         String code = normalizeCode(rawCode);
+        if(code!=null&&(!code.matches("[A-Z0-9_-]{4,40}")||com.dienmay.loyalty.service.OwnedVoucherService.personal(code)))throw new BusinessException("Mỗi đơn chỉ được áp dụng 1 mã giảm giá hợp lệ.");
         if (code == null) {
             return BigDecimal.ZERO;
         }
@@ -179,6 +187,21 @@ public class VoucherService {
         vouchers.saveAndFlush(v);
         return discount;
     }
+    public VoucherPreview preview(String code,BigDecimal subtotal,Long customerId){
+        code=normalizeCode(code);
+        if(code!=null&&code.matches("[A-Z0-9_-]{4,40}")&&com.dienmay.loyalty.service.OwnedVoucherService.personal(code)&&owned!=null)return owned.preview(code,subtotal,customerId);
+        return preview(code,subtotal);
+    }
+    @Transactional
+    public BigDecimal redeemForOrder(String code,BigDecimal subtotal,Long customerId){
+        code=singleCode(code);
+        if(com.dienmay.loyalty.service.OwnedVoucherService.personal(code)&&owned!=null)return owned.reserve(code,subtotal,customerId);
+        return redeemForOrder(code,subtotal);
+    }
+    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void attachToOrder(String code,long customerId,long orderId){if(com.dienmay.loyalty.service.OwnedVoucherService.personal(code)&&owned!=null)owned.attach(code,customerId,orderId);}
+    public java.util.List<com.dienmay.loyalty.service.OwnedVoucherService.Owned> wallet(long customerId,BigDecimal subtotal){return owned==null?java.util.List.of():owned.wallet(customerId,subtotal);}
+    public static String singleCode(String raw){String code=normalizeCode(raw);if(code!=null&&!code.matches("[A-Z0-9_-]{4,40}"))throw new BusinessException("Mỗi đơn chỉ được áp dụng 1 mã giảm giá; không ghép nhiều mã.");return code;}
 
     public static String normalizeCode(String raw) {
         if (raw == null || raw.isBlank()) {

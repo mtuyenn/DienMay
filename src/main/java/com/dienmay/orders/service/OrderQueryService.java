@@ -81,7 +81,7 @@ public class OrderQueryService {
                         .map(h -> new OrderView.Event(h.getFromStatus(), h.getToStatus(),
                                 switch (h.getActorType()) {
                                     case SYSTEM -> "Hệ thống";
-                                    case EMPLOYEE -> "Quản trị viên";
+                                    case EMPLOYEE -> h.getNote()!=null&&h.getNote().startsWith("Nhân viên giao hàng")?"Nhân viên giao hàng":"Nhân viên cửa hàng";
                                     case CUSTOMER -> "Khách hàng";
                                 }, h.getNote(), h.getChangedAt()))
                         .toList());

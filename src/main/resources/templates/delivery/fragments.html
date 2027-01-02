@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="nav" class="delivery-header">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-3">
+        <a th:href="@{/delivery}" class="delivery-brand"><img th:src="@{/images/logo-emblem-blue.png}" width="42" height="42" alt=""><span>Thế Giới Điện Máy<small>Nhân viên giao hàng</small></span></a>
+        <div class="d-flex align-items-center gap-3"><span class="small" sec:authentication="principal.fullName"></span><form th:action="@{/logout}" method="post"><button class="btn btn-sm btn-outline-secondary">Đăng xuất</button></form></div>
+    </div>
+</header>
+</body></html>

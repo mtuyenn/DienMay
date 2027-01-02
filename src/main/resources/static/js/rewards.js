@@ -3,6 +3,7 @@
     const form = document.querySelector('[data-reward-delivery]');
     if (!form) return;
     const fields = form.querySelector('[data-reward-shipping-fields]');
+    if (!fields) return;
     const methods = form.querySelectorAll('[name="deliveryMethod"]');
     const sync = () => {
         const selected = form.querySelector('[name="deliveryMethod"]:checked');

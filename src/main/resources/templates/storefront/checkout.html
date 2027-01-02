@@ -166,10 +166,19 @@
 
                     <div class="mb-3 pt-2 border-top">
                         <label for="voucherCode" class="dmx-co-label mb-1">Mã giảm giá (Voucher)</label>
+                        <p class="small text-secondary mb-2">Mỗi đơn chỉ áp dụng 1 mã: mã chương trình hoặc mã đổi điểm. Chọn mã mới sẽ thay thế mã cũ.</p>
+                        <details th:if="${ownedVouchers !=null and !#lists.isEmpty(ownedVouchers)}" class="border rounded p-2 mb-2">
+                            <summary class="small fw-semibold text-primary">Voucher trong tài khoản của tôi</summary>
+                            <div th:each="voucher : ${ownedVouchers}" class="border-top mt-2 pt-2 small">
+                                <strong th:text="${'Giảm '+voucher.percent+'% · '+voucher.statusLabel()}"></strong><p class="mb-1" th:text="${voucher.conditions()}"></p><small class="d-block text-secondary" th:text="${'HSD: '+#temporals.format(voucher.expiresAt,'dd/MM/yyyy HH:mm')}"></small>
+                                <button type="button" class="btn btn-sm btn-outline-primary mt-2" th:attr="data-voucher-pick=${voucher.code}" th:disabled="${!voucher.eligible}" th:text="${voucher.eligible ? 'Dùng mã này' : (voucher.status=='AVAILABLE' ? 'Đơn chưa đủ điều kiện' : voucher.statusLabel())}"></button>
+                            </div>
+                        </details>
                         <div class="input-group input-group-sm">
                             <input id="voucherCode" th:field="*{voucherCode}" class="form-control text-uppercase font-monospace"
                                    maxlength="40" placeholder="Nhập mã ưu đãi (nếu có)...">
                             <button type="button" id="applyVoucherBtn" class="btn btn-outline-primary fw-semibold">Áp dụng</button>
+                            <button type="button" id="clearVoucherBtn" class="btn btn-outline-secondary">Bỏ mã</button>
                         </div>
                         <div id="voucherFeedback" class="small mt-1" aria-live="polite"></div>
                     </div>
@@ -213,53 +222,6 @@
 
 <footer th:replace="~{fragments/storefront :: footer}"></footer>
 <script th:src="@{/js/orders.js}" defer></script>
-<script>
-    (function () {
-        var btn = document.getElementById('applyVoucherBtn');
-        var input = document.getElementById('voucherCode');
-        var fb = document.getElementById('voucherFeedback');
-        var row = document.getElementById('voucherDiscountRow');
-        var discVal = document.getElementById('voucherDiscountVal');
-        var totalEl = document.getElementById('checkoutFinalTotal');
-        if (!btn || !input || !totalEl) return;
-        function fmt(v) {
-            return Math.round(Number(v || 0)).toLocaleString('vi-VN') + '₫';
-        }
-        btn.addEventListener('click', function () {
-            var code = (input.value || '').trim();
-            if (!code) {
-                fb.className = 'small mt-1 text-secondary';
-                fb.textContent = 'Vui lòng nhập mã giảm giá.';
-                row.classList.add('d-none');
-                totalEl.textContent = fmt(totalEl.getAttribute('data-base-total'));
-                return;
-            }
-            btn.disabled = true;
-            var token = document.querySelector('[name="placeToken"]').value;
-            fetch('/checkout/voucher-preview?code=' + encodeURIComponent(code) + '&placeToken=' + encodeURIComponent(token), { headers: { 'Accept': 'application/json' } })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (data.valid) {
-                        input.value = data.code;
-                        fb.className = 'small mt-1 text-success fw-semibold';
-                        fb.textContent = data.message;
-                        row.classList.remove('d-none');
-                        discVal.textContent = '-' + fmt(data.discountAmount);
-                        totalEl.textContent = fmt(data.finalTotal);
-                    } else {
-                        fb.className = 'small mt-1 text-danger';
-                        fb.textContent = data.message || 'Mã giảm giá không hợp lệ.';
-                        row.classList.add('d-none');
-                        totalEl.textContent = fmt(totalEl.getAttribute('data-base-total'));
-                    }
-                })
-                .catch(function () {
-                    fb.className = 'small mt-1 text-danger';
-                    fb.textContent = 'Không thể kiểm tra mã lúc này.';
-                })
-                .finally(function () { btn.disabled = false; });
-        });
-    })();
-</script>
+<script th:src="@{/js/checkout-vouchers.js}" defer></script>
 </body>
 </html>

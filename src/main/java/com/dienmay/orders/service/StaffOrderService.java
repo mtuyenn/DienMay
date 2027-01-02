@@ -87,6 +87,8 @@ public class StaffOrderService {
         var employee = access.validate(actor);
         var order = orders.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng."));
         access.requireBranch(employee, order.getBranch().getId());
+        if(order.getDeliveryType()==DeliveryType.DELIVERY && (target==OrderStatus.SHIPPING||target==OrderStatus.COMPLETED))
+            throw new BusinessException("Nhân viên giao hàng nhận giao và xác nhận hoàn tất trên trang giao hàng.");
         LocalDateTime now = LocalDateTime.now(clock);
         if (target == OrderStatus.CONFIRMED && (order.getStatus() == OrderStatus.EXPIRED
                 || (order.getStatus() == OrderStatus.PLACED && order.getExpiresAt() != null && !now.isBefore(order.getExpiresAt())))) {
@@ -151,6 +153,54 @@ public class StaffOrderService {
         }
         recordHistoryAndSave(order, target, ActorType.EMPLOYEE, employee.getId(), eventNote, now);
         return invoiceId;
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void claimDelivery(Long id,Long expectedVersion,SalesActor actor){
+        var employee=deliveryEmployee(actor);
+        var order=orders.findForUpdate(id).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy đơn giao hàng."));
+        if(order.getDeliveryType()!=DeliveryType.DELIVERY)throw new BusinessException("Đơn này không giao tận nơi.");
+        if(order.getDeliveryEmployeeId()!=null){
+            if(order.getDeliveryEmployeeId().equals(employee.getId())&&order.getStatus()==OrderStatus.SHIPPING)return;
+            throw new BusinessException("Đơn đã được nhận giao hoặc đã kết thúc. Vui lòng tải lại danh sách.");
+        }
+        if(order.getStatus()!=OrderStatus.CONFIRMED&&order.getStatus()!=OrderStatus.SHIPPING)
+            throw new BusinessException("Chỉ nhận giao đơn đã được admin xác nhận.");
+        if(expectedVersion==null||!expectedVersion.equals(order.getVersion()))throw new BusinessException("Đơn đã được cập nhật, tải lại.");
+        var allocations=lifecycle.lockReservations(order);
+        checkDeliveryReservations(order,allocations);
+        order.setDeliveryEmployeeId(employee.getId());
+        if(order.getShippingCarrier()==null||order.getShippingCarrier().isBlank())order.setShippingCarrier("Giao hàng Thế Giới Điện Máy");
+        if(order.getTrackingCode()==null||order.getTrackingCode().isBlank())order.setTrackingCode("GH-"+order.getCode());
+        var now=LocalDateTime.now(clock);if(order.getShippedAt()==null)order.setShippedAt(now);
+        recordHistoryAndSave(order,OrderStatus.SHIPPING,ActorType.EMPLOYEE,employee.getId(),"Nhân viên giao hàng "+employee.getFullName()+" đã nhận giao đơn.",now);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Long completeDelivery(Long id,Long expectedVersion,BigDecimal cashReceived,SalesActor actor){
+        var employee=deliveryEmployee(actor);
+        var order=orders.findForUpdate(id).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy đơn giao hàng."));
+        if(order.getDeliveryType()!=DeliveryType.DELIVERY||!employee.getId().equals(order.getDeliveryEmployeeId()))
+            throw new org.springframework.security.access.AccessDeniedException("Bạn chỉ được hoàn thành đơn do mình nhận giao.");
+        // Gửi lại sau khi giao thành công không được xuất thêm hóa đơn/thu COD/cộng điểm.
+        if(order.getStatus()==OrderStatus.COMPLETED)return invoices.findByOrderId(id).orElseThrow(()->new BusinessException("Không tìm thấy hóa đơn của đơn đã hoàn tất.")).getId();
+        if(order.getStatus()!=OrderStatus.SHIPPING)throw new BusinessException("Chỉ hoàn thành đơn đang giao.");
+        if(expectedVersion==null||!expectedVersion.equals(order.getVersion()))throw new BusinessException("Đơn đã được cập nhật, tải lại.");
+        var allocations=lifecycle.lockReservations(order);checkDeliveryReservations(order,allocations);
+        var now=LocalDateTime.now(clock);
+        Long invoice=issueInvoiceAndRelease(order,employee,allocations,cashReceived,PaymentMethod.CASH,null,now);
+        recordHistoryAndSave(order,OrderStatus.COMPLETED,ActorType.EMPLOYEE,employee.getId(),
+                "Nhân viên giao hàng "+employee.getFullName()+" xác nhận giao thành công"+(order.getPaymentMethod()==OrderPaymentMethod.COD?" và đã thu COD.":"; đơn đã thanh toán online."),now);
+        return invoice;
+    }
+
+    private Employee deliveryEmployee(SalesActor actor){
+        return com.dienmay.orders.security.DeliveryAccess.validate(employees==null?null:employees.getObject(),actor);
+    }
+    private void checkDeliveryReservations(CustomerOrder order,List<OrderItemSerial> allocations){
+        for(var link:allocations)if(link.getSerialItem().getStatus()!=SerialStatus.RESERVED
+                ||!link.getSerialItem().getBranch().getId().equals(order.getBranch().getId()))
+            throw new BusinessException("Hàng giữ của đơn không còn hợp lệ.");
     }
 
     /** Khách hàng tự xác nhận đã nhận hàng cho đơn đã thanh toán ONLINE đang giao. */
