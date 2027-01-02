@@ -29,8 +29,14 @@ public class ReturnService {
     private final ProductRepository products;private final SerialItemRepository serials;private final SerialStateService states;
     private final StockService stock;private final WarrantyRepository warranties;private final SalesAccess access;
     private final ReturnProperties properties;private final RefundMath math;private final Validator validator;private final Clock clock;
+    private com.dienmay.loyalty.service.LoyaltyService loyalty;
     public ReturnService(InvoiceRepository invoices,InvoiceItemRepository items,SalesReturnRepository returns,SalesReturnItemRepository returnItems,PaymentRepository payments,PaymentRefundRepository refunds,ProductRepository products,SerialItemRepository serials,SerialStateService states,StockService stock,WarrantyRepository warranties,SalesAccess access,ReturnProperties properties,RefundMath math,Validator validator,Clock clock){
         this.invoices=invoices;this.items=items;this.returns=returns;this.returnItems=returnItems;this.payments=payments;this.refunds=refunds;this.products=products;this.serials=serials;this.states=states;this.stock=stock;this.warranties=warranties;this.access=access;this.properties=properties;this.math=math;this.validator=validator;this.clock=clock;
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public ReturnService(InvoiceRepository invoices,InvoiceItemRepository items,SalesReturnRepository returns,SalesReturnItemRepository returnItems,PaymentRepository payments,PaymentRefundRepository refunds,ProductRepository products,SerialItemRepository serials,SerialStateService states,StockService stock,WarrantyRepository warranties,SalesAccess access,ReturnProperties properties,RefundMath math,Validator validator,Clock clock,com.dienmay.loyalty.service.LoyaltyService loyalty){
+        this(invoices,items,returns,returnItems,payments,refunds,products,serials,states,stock,warranties,access,properties,math,validator,clock);
+        this.loyalty=loyalty;
     }
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public Long cancelInvoice(Long invoiceId,String reason,SalesActor actor){return perform(invoiceId,null,reason,ReturnType.FULL_CANCEL,actor);}
@@ -103,7 +109,12 @@ public class ReturnService {
         }
         refundPayments(invoice,document,total,now);
         if(type==ReturnType.FULL_CANCEL)invoice.setStatus(InvoiceStatus.CANCELLED); // Ngoại lệ trạng thái được yêu cầu; mọi giá trị tài chính gốc bất biến.
-        returns.flush();return document.getId();
+        returns.flush();
+        if(loyalty!=null&&invoice.getOrderId()!=null){
+            // Truy vấn owner qua một cổng service, không lấy tên/số điện thoại làm danh tính.
+            loyalty.refundInvoice(invoice.getId(),document.getId(),invoice.getTotalAmount(),oldRefund.add(total));
+        }
+        return document.getId();
     }
     private void refundPayments(Invoice invoice,SalesReturn document,BigDecimal total,LocalDateTime now){
         List<Payment> original=payments.findAllByInvoiceIdOrderByIdAsc(invoice.getId());Map<Long,BigDecimal> used=new HashMap<>();refunds.findForInvoice(invoice.getId()).forEach(r->used.merge(r.getPayment().getId(),r.getAmount(),BigDecimal::add));

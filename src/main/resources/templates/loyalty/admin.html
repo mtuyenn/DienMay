@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đổi quà thành viên')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="container py-4 pb-5 erp-m-page">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Đổi quà thành viên</h1>
+    <p class="text-secondary">Quà có thể nhận tại cửa hàng hoặc giao tận nơi miễn phí. Nhập đơn vị vận chuyển và mã vận đơn trước khi giao quà tận nơi; chỉ hủy và hoàn điểm khi chưa bàn giao quà.</p>
+    <section class="card p-3 mb-4">
+        <h2 class="h5">Tồn quà tặng</h2>
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Quà</th><th>Điểm đổi</th><th>Còn lại</th><th>Bổ sung quà</th></tr></thead>
+            <tbody><tr th:each="reward : ${rewards}">
+                <td><div class="d-flex gap-3 align-items-center"><img th:if="${reward.imageUrl != null}" th:src="${reward.imageUrl}" th:alt="${reward.name}" width="56" height="56" loading="lazy" style="object-fit:contain"><strong th:text="${reward.name}"></strong></div></td>
+                <td th:text="${#numbers.formatInteger(reward.pointsCost,1,'POINT')}"></td><td th:text="${reward.stock}"></td>
+                <td><form th:action="@{/admin/rewards/stock/{id}(id=${reward.id})}" method="post" class="d-flex gap-2"><input type="number" name="quantity" min="1" max="1000" value="1" required class="form-control form-control-sm" style="max-width:100px" th:aria-label="${'Số quà bổ sung: ' + reward.name}"><button type="submit" class="btn btn-sm btn-outline-primary">Bổ sung</button></form></td>
+            </tr></tbody>
+        </table></div>
+    </section>
+    <section class="card p-3">
+        <h2 class="h5">100 lượt đổi gần nhất</h2>
+        <p th:if="${#lists.isEmpty(redemptions)}" class="text-secondary">Chưa có yêu cầu đổi quà.</p>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(redemptions)}"><table class="table align-middle">
+            <thead><tr><th>Mã / thời gian</th><th>Khách hàng</th><th>Quà / điểm</th><th>Nhận quà</th><th>Trạng thái / xử lý</th></tr></thead>
+            <tbody><tr th:each="item : ${redemptions}">
+                <td><strong th:text="${'#' + item.id}"></strong><small class="d-block" th:text="${#temporals.format(item.createdAt,'dd/MM/yyyy HH:mm')}"></small></td>
+                <td><strong th:text="${item.customerName}"></strong><small class="d-block" th:text="${item.phone}"></small></td>
+                <td><strong th:text="${item.rewardName}"></strong><small class="d-block" th:text="${#numbers.formatInteger(item.pointsCost,1,'POINT') + ' điểm'}"></small></td>
+                <td style="min-width:210px;max-width:320px;overflow-wrap:anywhere">
+                    <strong class="small" th:text="${item.deliveryLabel()}"></strong>
+                    <div th:if="${item.deliveryMethod == 'DELIVERY'}" class="small text-secondary">
+                        <span class="d-block" th:text="${item.receiverName + ' · ' + item.receiverPhone}"></span><span class="d-block" th:text="${item.deliveryAddress}"></span>
+                        <span class="d-block mt-1" th:if="${item.trackingCode != null}" th:text="${item.shippingCarrier + ' · ' + item.trackingCode}"></span>
+                        <span class="d-block" th:if="${item.shippedAt != null}" th:text="${'Gửi: ' + #temporals.format(item.shippedAt,'dd/MM/yyyy HH:mm')}"></span>
+                        <span class="d-block text-success">Miễn phí vận chuyển</span>
+                    </div>
+                </td>
+                <td style="min-width:240px">
+                    <span class="badge rounded-pill mb-2" th:classappend="${item.status == 'SHIPPING' ? 'text-bg-primary' : (item.status == 'FULFILLED' ? 'text-bg-success' : (item.status == 'CANCELLED' ? 'text-bg-secondary' : 'text-bg-warning'))}" th:text="${item.statusLabel()}"></span>
+                    <form th:if="${item.status == 'PENDING' and item.deliveryMethod == 'DELIVERY'}" th:action="@{/admin/rewards/{id}/ship(id=${item.id})}" method="post" class="mb-2">
+                        <label class="visually-hidden" th:for="${'carrier-' + item.id}">Đơn vị vận chuyển</label><input th:id="${'carrier-' + item.id}" name="shippingCarrier" class="form-control form-control-sm mb-2" placeholder="Đơn vị vận chuyển" minlength="2" maxlength="60" required>
+                        <label class="visually-hidden" th:for="${'tracking-' + item.id}">Mã vận đơn</label><input th:id="${'tracking-' + item.id}" name="trackingCode" class="form-control form-control-sm mb-2" placeholder="Mã vận đơn" minlength="2" maxlength="60" required>
+                        <button type="submit" class="btn btn-sm btn-primary">Bàn giao vận chuyển</button>
+                    </form>
+                    <div class="d-flex flex-wrap gap-2">
+                        <form th:if="${(item.status == 'PENDING' and item.deliveryMethod == 'PICKUP') or item.status == 'SHIPPING'}" th:action="@{/admin/rewards/{id}/fulfill(id=${item.id})}" method="post"><button type="submit" class="btn btn-sm btn-success">Xác nhận đã giao quà</button></form>
+                        <form th:if="${item.canCancel()}" th:action="@{/admin/rewards/{id}/cancel(id=${item.id})}" method="post"><button type="submit" class="btn btn-sm btn-outline-danger">Hủy &amp; hoàn điểm</button></form>
+                    </div>
+                    <small class="d-block text-secondary mt-2" th:if="${item.deliveredAt != null}" th:text="${'Đã nhận: ' + #temporals.format(item.deliveredAt,'dd/MM/yyyy HH:mm')}"></small>
+                </td>
+            </tr></tbody>
+        </table></div>
+    </section>
+</main>
+</body></html>

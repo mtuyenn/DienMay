@@ -35,6 +35,7 @@ public class StaffOrderService {
     private final StaffOrderRules rules;
     private final Clock clock;
     private final ObjectProvider<EmployeeRepository> employees;
+    private com.dienmay.loyalty.service.LoyaltyService loyalty;
 
     public StaffOrderService(OrderRepository orders, OrderItemRepository items, OrderPaymentRepository payments,
                              OrderStatusHistoryRepository history, InvoiceRepository invoices, InvoiceWriter writer,
@@ -42,7 +43,6 @@ public class StaffOrderService {
         this(orders, items, payments, history, invoices, writer, lifecycle, access, rules, clock, null);
     }
 
-    @Autowired
     public StaffOrderService(OrderRepository orders, OrderItemRepository items, OrderPaymentRepository payments,
                              OrderStatusHistoryRepository history, InvoiceRepository invoices, InvoiceWriter writer,
                              OrderLifecycleService lifecycle, SalesAccess access, StaffOrderRules rules, Clock clock,
@@ -58,6 +58,15 @@ public class StaffOrderService {
         this.rules = rules;
         this.clock = clock;
         this.employees = employees;
+    }
+
+    @Autowired
+    public StaffOrderService(OrderRepository orders, OrderItemRepository items, OrderPaymentRepository payments,
+                             OrderStatusHistoryRepository history, InvoiceRepository invoices, InvoiceWriter writer,
+                             OrderLifecycleService lifecycle, SalesAccess access, StaffOrderRules rules, Clock clock,
+                             ObjectProvider<EmployeeRepository> employees,com.dienmay.loyalty.service.LoyaltyService loyalty) {
+        this(orders,items,payments,history,invoices,writer,lifecycle,access,rules,clock,employees);
+        this.loyalty=loyalty;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -220,6 +229,7 @@ public class StaffOrderService {
                 order.getBranch(), issuer, order.getId(), UUID.randomUUID().toString(), order.getRequestHash(),
                 order.getReceiverName(), order.getReceiverPhone(), order.getNote(),
                 order.getSubtotal(), discount, order.getTotalAmount(), now, prepared, List.of(tender), true));
+        if(loyalty!=null)loyalty.earn(order.getCustomer().getId(),invoice.id(),order.getTotalAmount(),order.getCode());
         allocations.forEach(link -> link.setReleasedAt(now));
         order.setExpiresAt(null);
         return invoice.id();

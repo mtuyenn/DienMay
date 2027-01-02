@@ -1,6 +1,6 @@
 package com.dienmay.orders.dto;
 import com.dienmay.orders.entity.*;
-public class CheckoutForm {
+public class CheckoutForm extends com.dienmay.common.address.AddressFields {
     private String placeToken;private Long branchId;private DeliveryType deliveryType=DeliveryType.PICKUP;private OrderPaymentMethod paymentMethod=OrderPaymentMethod.PAY_AT_STORE;
     private String receiverName;private String receiverPhone;private String deliveryAddress;private String note;private String voucherCode;
     public String getPlaceToken(){return placeToken;}public void setPlaceToken(String v){placeToken=v;}

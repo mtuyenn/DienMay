@@ -406,7 +406,7 @@
                     </div>
                 </div>
                 <th:block th:if="${inStockCount > 0}">
-                    <button type="submit" class="dmx-pdp-buy-now">
+                    <button type="submit" th:formaction="@{/cart/buy-now}" class="dmx-pdp-buy-now">
                         <strong>MUA NGAY</strong>
                         <small>Giao hàng &amp; lắp đặt tận nơi</small>
                     </button>
@@ -423,6 +423,7 @@
                     <span class="material-symbols-outlined">info</span>
                     Giỏ hàng chưa giữ hàng; tồn kho được giữ chính thức khi bạn hoàn tất đặt đơn.
                 </p>
+                <p class="small mb-0"><a th:href="@{/account/points}">Tích điểm đổi quà bếp</a> · Mỗi 1.000đ = 1 điểm khi đơn hoàn tất.</p>
             </form>
 
             <!-- Hotline -->

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="picker(fieldName,idPrefix,isRequired)" class="vn-address-picker" data-vn-address th:attr="data-required=${isRequired}">
+    <input type="hidden" th:field="*{__${fieldName}__}" data-address-full>
+    <input type="hidden" name="structuredAddress" th:value="${isRequired} ? 'true' : *{structuredAddress}" data-address-structured>
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label class="form-label vn-address-label" th:for="${idPrefix + '-province'}">Tỉnh / Thành phố <span th:if="${isRequired}" class="text-danger">*</span></label>
+            <select class="form-select" th:id="${idPrefix + '-province'}" th:field="*{provinceCode}" th:attr="data-selected-code=*{provinceCode}" data-address-province disabled th:required="${isRequired}"><option value="">Đang tải tỉnh/thành...</option></select>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label vn-address-label" th:for="${idPrefix + '-ward'}">Phường / Xã <span th:if="${isRequired}" class="text-danger">*</span></label>
+            <select class="form-select" th:id="${idPrefix + '-ward'}" th:field="*{wardCode}" th:attr="data-selected-code=*{wardCode}" data-address-ward disabled th:required="${isRequired}"><option value="">Chọn tỉnh/thành trước</option></select>
+        </div>
+        <div class="col-12">
+            <label class="form-label vn-address-label" th:for="${idPrefix + '-street'}">Địa chỉ cụ thể <span th:if="${isRequired}" class="text-danger">*</span></label>
+            <input class="form-control" th:id="${idPrefix + '-street'}" th:field="*{streetAddress}" data-address-street minlength="2" maxlength="180" th:required="${isRequired}" autocomplete="address-line1" placeholder="Số nhà, tên đường, tòa nhà hoặc thôn/ấp...">
+        </div>
+    </div>
+    <p class="vn-address-legacy" data-address-legacy hidden>Địa chỉ đang lưu: <strong data-address-legacy-text></strong><br><span>Chọn tỉnh/thành và phường/xã nếu bạn muốn cập nhật địa chỉ này.</span></p>
+    <p class="vn-address-preview" data-address-preview hidden></p>
+    <div class="vn-address-status" data-address-status role="status" aria-live="polite">Đang tải danh mục địa chỉ...</div>
+    <div class="text-danger small mt-1" th:errors="*{__${fieldName}__}"></div>
+    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-address-retry hidden>Tải lại danh mục</button>
+    <button th:unless="${isRequired}" type="button" class="btn btn-sm btn-link px-0 mt-2" data-address-clear>Xóa địa chỉ mặc định</button>
+    <noscript><p class="text-danger small mt-2">Vui lòng bật JavaScript để chọn tỉnh/thành và phường/xã.</p></noscript>
+</div>
+</body></html>
